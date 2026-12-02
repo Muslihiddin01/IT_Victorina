@@ -1,5 +1,7 @@
 // Типы, общие для сервера и браузера.
 
+import type { Grades } from "./grades";
+
 // Адрес картинки вопроса
 export const imageUrl = (id: string) => `/api/images/${id}`;
 
@@ -97,6 +99,17 @@ export type StudentJournal = {
   student: { id: string; name: string; login: string };
   tests: JournalTest[];
   js: StudentJsTopic[];
+};
+
+// Журнал, который видит сам ученик: его тесты (без отметок о нарушениях), пороги оценок учителя,
+// рекорд печатания и сколько задач JavaScript решено в каждой теме
+export type MyJournalTest = Omit<JournalTest, "code" | "leaves" | "onlineCount" | "onlineMode">;
+export type MyJournal = {
+  name: string;
+  tests: MyJournalTest[]; // старые — первыми
+  grades: Grades;
+  typing: TypingMe;
+  js: Record<string, number>; // тема → решено задач
 };
 
 // quiz — обычный тест с вопросами, typing — печатание на скорость

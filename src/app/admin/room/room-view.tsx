@@ -682,7 +682,7 @@ function Flag({ tone, icon, children }: { tone: "red" | "sun"; icon: ReactNode; 
   );
 }
 
-// Кнопка Excel и пороги оценок. Пороги запоминаются в этом браузере;
+// Кнопка Excel и пороги оценок. Пороги общие (хранятся на сервере, их видят и ученики в своём журнале);
 // в самом файле их тоже можно поменять — оценки пересчитаются.
 function ExportButton({ roomId, gradesState }: { roomId: string; gradesState: ReturnType<typeof useGrades> }) {
   const [open, setOpen] = useState(false);

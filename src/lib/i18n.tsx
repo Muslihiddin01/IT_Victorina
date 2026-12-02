@@ -250,6 +250,29 @@ const RU = {
   jsShortcut: "Ctrl + Enter — проверить",
   jsEditor: "Редактор кода",
   jsPlaceholder: "// пиши код здесь",
+  // журнал ученика
+  navJournal: "Журнал",
+  journalTitle: "Мой журнал",
+  journalLead: "Твои оценки, печатание и JavaScript — всё в одном месте.",
+  journalAverage: "Средняя оценка",
+  journalDone: "Сдано тестов",
+  journalTypingBest: "Рекорд печатания",
+  journalJsTopics: "Темы JavaScript",
+  journalTests: "Тесты",
+  journalNoTests: "Ты ещё не сдал ни одного теста. Оценки появятся здесь после первого теста.",
+  journalTestRunning: "Тест ещё идёт",
+  journalNotSubmitted: "Не сдан",
+  journalOutOf: (score: number, total: number) => `${score} из ${total}`,
+  journalTypingTest: "Печатание",
+  journalWpm: (n: number) => `${n} сл/мин`,
+  journalGradeRule: (g: number[]) =>
+    `Оценку ставит учитель по проценту правильных ответов: «5» — от ${g[0]}%, «4» — от ${g[1]}%, «3» — от ${g[2]}%, «2» — от ${g[3]}%, «1» — от ${g[4]}%.`,
+  journalNoTyping: "Ты ещё не печатал на скорость.",
+  journalToTyping: "Тренироваться",
+  journalToJs: "К задачам",
+  journalTeacherNote:
+    "Это страница ученика: здесь он видит свои оценки, рекорд печатания и темы JavaScript. Журнал группы — в панели учителя.",
+  journalTeacherLink: "Открыть журнал группы",
 };
 
 // В таджикском после числа слово не меняется: 1 савол, 5 савол.
@@ -427,6 +450,29 @@ const TJ: typeof RU = {
   jsShortcut: "Ctrl + Enter — санҷидан",
   jsEditor: "Муҳаррири код",
   jsPlaceholder: "// кодро дар ин ҷо навис",
+  // журнали хонанда
+  navJournal: "Журнал",
+  journalTitle: "Журнали ман",
+  journalLead: "Баҳоҳо, чоп ва JavaScript-и ту — ҳама дар як ҷо.",
+  journalAverage: "Баҳои миёна",
+  journalDone: "Тестҳои супурдашуда",
+  journalTypingBest: "Рекорди чоп",
+  journalJsTopics: "Мавзӯъҳои JavaScript",
+  journalTests: "Тестҳо",
+  journalNoTests: "Ту ҳоло ягон тест насупурдаӣ. Баҳоҳо баъди тести аввал дар ин ҷо пайдо мешаванд.",
+  journalTestRunning: "Тест ҳоло идома дорад",
+  journalNotSubmitted: "Супурда нашуд",
+  journalOutOf: (score, total) => `${score} аз ${total}`,
+  journalTypingTest: "Чоп",
+  journalWpm: (n) => `${n} кал/дақ`,
+  journalGradeRule: (g) =>
+    `Баҳоро муаллим аз рӯи фоизи ҷавобҳои дуруст мегузорад: «5» — аз ${g[0]}%, «4» — аз ${g[1]}%, «3» — аз ${g[2]}%, «2» — аз ${g[3]}%, «1» — аз ${g[4]}%.`,
+  journalNoTyping: "Ту ҳоло бо суръат чоп накардаӣ.",
+  journalToTyping: "Машқ кардан",
+  journalToJs: "Ба масъалаҳо",
+  journalTeacherNote:
+    "Ин саҳифаи хонанда аст: дар ин ҷо ӯ баҳоҳо, рекорди чоп ва мавзӯъҳои JavaScript-ро мебинад. Журнали гурӯҳ — дар панели муаллим.",
+  journalTeacherLink: "Журнали гурӯҳро кушодан",
 };
 
 const TEXT = { ru: RU, tj: TJ };

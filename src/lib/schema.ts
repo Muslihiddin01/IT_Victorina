@@ -154,6 +154,14 @@ export const SCHEMA = [
     PRIMARY KEY (user_id, task_id)
   )`,
 
+  // Настройки сайта (ключ → значение). Например, пороги оценок: одни и те же у учителя на любом устройстве
+  // и у учеников в их журнале
+  `CREATE TABLE IF NOT EXISTS settings (
+    key text PRIMARY KEY,
+    value jsonb NOT NULL,
+    updated_at timestamptz NOT NULL DEFAULT now()
+  )`,
+
   // Разовые правки данных (например, обновление первых вопросов). Каждая выполняется один раз.
   `CREATE TABLE IF NOT EXISTS migrations (
     name text PRIMARY KEY,

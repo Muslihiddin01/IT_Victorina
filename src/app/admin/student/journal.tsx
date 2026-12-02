@@ -78,7 +78,7 @@ export function Journal() {
             </button>
             {showGrades && (
               <div className="absolute right-0 z-20 mt-2">
-                <GradesEditor state={gradesState} note="Те же пороги, что у кнопки Excel в комнате." />
+                <GradesEditor state={gradesState} note="Пороги общие: по ним считаются оценки в комнатах, в Excel и в журнале, который видят ученики." />
               </div>
             )}
           </div>
