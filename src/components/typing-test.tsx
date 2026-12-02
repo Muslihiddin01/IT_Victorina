@@ -247,7 +247,18 @@ const Words = memo(function Words({
   const caretWord = useRef<HTMLSpanElement>(null);
   const caretLine = useRef<HTMLSpanElement>(null);
   const caretAt = useRef<{ x: number; y: number } | null>(null);
+  const [fontLoads, setFontLoads] = useState(0);
   const index = typed.length;
+
+  // Шрифт может догрузиться, когда ученик уже печатает: буквы становятся другой ширины —
+  // заново ставим курсор и строки, не дожидаясь следующего нажатия
+  useEffect(() => {
+    const fonts = document.fonts;
+    if (!fonts) return;
+    const onLoad = () => setFontLoads((n) => n + 1);
+    fonts.addEventListener("loadingdone", onLoad);
+    return () => fonts.removeEventListener("loadingdone", onLoad);
+  }, []);
   // Показываем слова чуть дальше текущего — остальные всё равно не видны
   const visible = words.slice(0, Math.min(words.length, index + 60));
 
@@ -271,7 +282,7 @@ const Words = memo(function Words({
       line.style.transition = "";
     }
     caretAt.current = { x, y };
-  }, [typed, current]);
+  }, [typed, current, fontLoads]);
 
   // Видно три строки: когда текущее слово уходит на третью, текст плавно сдвигается вверх.
   // Сдвиг ставим прямо в стиль — без лишней перерисовки слов
@@ -279,7 +290,7 @@ const Words = memo(function Words({
     const word = caretWord.current;
     if (!word || !box.current) return;
     box.current.style.transform = `translate3d(0, -${Math.max(0, word.offsetTop - word.offsetHeight)}px, 0)`;
-  }, [typed.length]);
+  }, [typed.length, fontLoads]);
 
   return (
     <div ref={box} className="typing-words">

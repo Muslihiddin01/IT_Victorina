@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 
 import "@fontsource-variable/unbounded";
 import "@fontsource-variable/golos-text";
+import "@fontsource-variable/roboto-mono"; // буквы в печатании, как на monkeytype (файл грузится только там)
 import "./globals.css";
 
 import { ServiceWorker } from "@/components/service-worker";
