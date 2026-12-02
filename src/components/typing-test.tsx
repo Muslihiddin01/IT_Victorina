@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { memo, useEffect, useLayoutEffect, useRef, useState, type Ref, type RefObject } from "react";
 
 import { useLang } from "@/lib/i18n";
 import { countWpm, type TypingResult } from "@/lib/typing";
@@ -144,8 +144,9 @@ function readLive() {
   }
 }
 
-// Таймер и скорость. Живут отдельно от слов: их тиканье не перерисовывает текст.
-function Stats({
+// Таймер и скорость. Живут отдельно от слов: их тиканье не перерисовывает текст,
+// а нажатия (memo) не перерисовывают их.
+const Stats = memo(function Stats({
   startedAt,
   seconds,
   done,
@@ -226,9 +227,11 @@ function Stats({
       </p>
     </div>
   );
-}
+});
 
 // Слова и курсор. Перерисовываются только от нажатий, а не от таймера.
+// Как на monkeytype: на каждое нажатие меняется только текущее слово, курсор скользит,
+// строки уезжают вверх плавно — и всё это без лишней работы, чтобы буквы не запаздывали даже на слабом компьютере.
 const Words = memo(function Words({
   words,
   typed,
@@ -240,14 +243,16 @@ const Words = memo(function Words({
   current: string;
   caret: Caret;
 }) {
+  const box = useRef<HTMLDivElement>(null);
   const caretWord = useRef<HTMLSpanElement>(null);
   const caretLine = useRef<HTMLSpanElement>(null);
-  const [shift, setShift] = useState(0);
+  const caretAt = useRef<{ x: number; y: number } | null>(null);
   const index = typed.length;
   // Показываем слова чуть дальше текущего — остальные всё равно не видны
   const visible = words.slice(0, Math.min(words.length, index + 60));
 
-  // Курсор один на весь текст и переезжает плавно (transform + transition), как на monkeytype
+  // Курсор один на весь текст и переезжает плавно (transform + transition).
+  // На новую строку он не ползёт наискосок через весь текст, а встаёт сразу — как на monkeytype
   useLayoutEffect(() => {
     const word = caretWord.current;
     const line = caretLine.current;
@@ -257,45 +262,36 @@ const Words = memo(function Words({
     let x = word.offsetLeft;
     if (n < letters.length) x += (letters[n] as HTMLElement).offsetLeft;
     else if (n > 0) x += (letters[n - 1] as HTMLElement).offsetLeft + (letters[n - 1] as HTMLElement).offsetWidth;
-    line.style.transform = `translate3d(${x - 1}px, ${word.offsetTop}px, 0)`;
+    const y = word.offsetTop;
+    const jump = caretAt.current === null || caretAt.current.y !== y;
+    if (jump) line.style.transition = "none";
+    line.style.transform = `translate3d(${x - 1}px, ${y}px, 0)`;
+    if (jump) {
+      void line.offsetWidth; // браузер запоминает новое место без анимации
+      line.style.transition = "";
+    }
+    caretAt.current = { x, y };
   }, [typed, current]);
 
-  // Видно три строки: когда текущее слово уходит на третью, текст сдвигается вверх
+  // Видно три строки: когда текущее слово уходит на третью, текст плавно сдвигается вверх.
+  // Сдвиг ставим прямо в стиль — без лишней перерисовки слов
   useLayoutEffect(() => {
     const word = caretWord.current;
-    if (!word) return;
-    setShift(Math.max(0, word.offsetTop - word.offsetHeight));
+    if (!word || !box.current) return;
+    box.current.style.transform = `translate3d(0, -${Math.max(0, word.offsetTop - word.offsetHeight)}px, 0)`;
   }, [typed.length]);
 
   return (
-    <div className="typing-words" style={{ transform: `translateY(-${shift}px)` }}>
-      {visible.map((word, i) => {
-        const isCurrent = i === index;
-        const attempt = i < index ? typed[i] : isCurrent ? current : "";
-        const wrongWord = i < index && attempt !== word;
-        const extra = attempt.length > word.length ? attempt.slice(word.length) : "";
-        return (
-          <span
-            key={i}
-            ref={isCurrent ? caretWord : undefined}
-            className={`typing-word ${wrongWord ? "typing-word-wrong" : ""}`}
-          >
-            {word.split("").map((letter, k) => {
-              const state = k < attempt.length ? (attempt[k] === letter ? "ok" : "bad") : i < index ? "missed" : "";
-              return (
-                <span key={k} className={`typing-letter ${state ? `typing-${state}` : ""}`}>
-                  {letter}
-                </span>
-              );
-            })}
-            {extra.split("").map((letter, k) => (
-              <span key={`x${k}`} className="typing-letter typing-extra">
-                {letter}
-              </span>
-            ))}
-          </span>
-        );
-      })}
+    <div ref={box} className="typing-words">
+      {visible.map((word, i) => (
+        <Word
+          key={i}
+          word={word}
+          attempt={i < index ? typed[i] : i === index ? current : ""}
+          past={i < index}
+          ref={i === index ? caretWord : undefined}
+        />
+      ))}
       <span
         ref={caretLine}
         className={`typing-caret ${caret === "idle" ? "typing-caret-idle" : ""}`}
@@ -303,5 +299,38 @@ const Words = memo(function Words({
         aria-hidden
       />
     </div>
+  );
+});
+
+// Одно слово. memo: пока слово не трогают, React его не пересчитывает —
+// на нажатие меняется одно слово, а не все шестьдесят
+const Word = memo(function Word({
+  word,
+  attempt,
+  past,
+  ref,
+}: {
+  word: string;
+  attempt: string; // что ученик напечатал в этом слове
+  past: boolean; // слово уже пройдено (после него был пробел)
+  ref?: Ref<HTMLSpanElement>;
+}) {
+  const extra = attempt.length > word.length ? attempt.slice(word.length) : "";
+  return (
+    <span ref={ref} className={`typing-word ${past && attempt !== word ? "typing-word-wrong" : ""}`}>
+      {word.split("").map((letter, k) => {
+        const state = k < attempt.length ? (attempt[k] === letter ? "ok" : "bad") : past ? "missed" : "";
+        return (
+          <span key={k} className={`typing-letter ${state ? `typing-${state}` : ""}`}>
+            {letter}
+          </span>
+        );
+      })}
+      {extra.split("").map((letter, k) => (
+        <span key={`x${k}`} className="typing-letter typing-extra">
+          {letter}
+        </span>
+      ))}
+    </span>
   );
 });
