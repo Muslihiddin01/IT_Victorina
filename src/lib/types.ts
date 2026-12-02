@@ -54,6 +54,7 @@ export type ClassJournalStudent = {
   typingPassedAt: number | null; // когда впервые набрал текущую норму
   // roomId → результат; нет ключа — ученик не заходил в эту комнату
   results: Record<string, { score: number | null; total: number | null; submitted: boolean }>;
+  js: Record<string, number>; // тема JavaScript → сколько задач решено
 };
 export type ClassJournal = {
   groups: Group[];
@@ -62,6 +63,14 @@ export type ClassJournal = {
   typingGoal: number;
   rooms: ClassJournalRoom[]; // новые — первыми
   students: ClassJournalStudent[];
+  jsTopics: JsTopicInfo[];
+};
+
+// Практика JavaScript
+export type JsSolved = { taskId: string; code: string; solvedAt: number };
+export type JsTopicInfo = { id: string; title: string; total: number };
+export type StudentJsTopic = JsTopicInfo & {
+  solved: { taskId: string; number: number; title: string; code: string; solvedAt: number }[];
 };
 
 // Печатание в тренировке: рекорд ученика и норма
@@ -87,6 +96,7 @@ export type JournalTest = {
 export type StudentJournal = {
   student: { id: string; name: string; login: string };
   tests: JournalTest[];
+  js: StudentJsTopic[];
 };
 
 // quiz — обычный тест с вопросами, typing — печатание на скорость

@@ -144,6 +144,16 @@ export const SCHEMA = [
   )`,
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS group_id int REFERENCES student_groups(id) ON DELETE SET NULL`,
 
+  // Практика JavaScript: какие задачи ученик решил и его последний верный код (учитель видит его в журнале)
+  `CREATE TABLE IF NOT EXISTS js_solutions (
+    user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    task_id text NOT NULL,
+    code text NOT NULL,
+    solved_at timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (user_id, task_id)
+  )`,
+
   // Разовые правки данных (например, обновление первых вопросов). Каждая выполняется один раз.
   `CREATE TABLE IF NOT EXISTS migrations (
     name text PRIMARY KEY,

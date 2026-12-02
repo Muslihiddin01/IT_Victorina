@@ -2,11 +2,13 @@ import { requireUser } from "@/lib/auth";
 import { getDb, ms } from "@/lib/db";
 import { getGroups } from "@/lib/groups";
 import { json, route } from "@/lib/http";
+import { jsCounts, jsTopicInfo } from "@/lib/js-progress";
 import type { ClassJournal, ClassJournalStudent } from "@/lib/types";
 import { goalAt, typingBests } from "@/lib/typing-goals";
 
 // GET /api/admin/journal?group=ID — общий журнал группы (group=none — ученики без группы).
-// Столбцы — тесты с вопросами, в которых был хоть один ученик группы; плюс лучший результат печатания.
+// Столбцы — тесты с вопросами, в которых был хоть один ученик группы; плюс лучший результат печатания
+// и пройденные темы JavaScript.
 export const GET = route(async (req) => {
   await requireUser(req, "admin");
   const db = await getDb();
@@ -54,6 +56,10 @@ export const GET = route(async (req) => {
     students.map((s) => s.id),
     typingGoal,
   );
+  const js = await jsCounts(
+    db,
+    students.map((s) => s.id),
+  );
   const byId = new Map<string, ClassJournalStudent>(
     students.map((s) => [
       s.id,
@@ -64,6 +70,7 @@ export const GET = route(async (req) => {
         typingBest: bests.get(s.id)?.best ?? null,
         typingPassedAt: bests.get(s.id)?.passedAt ?? null,
         results: {},
+        js: js.get(s.id) ?? {},
       },
     ]),
   );
@@ -90,6 +97,7 @@ export const GET = route(async (req) => {
       running: room.status === "running",
     })),
     students: [...byId.values()],
+    jsTopics: jsTopicInfo(),
   };
   return json(payload);
 });

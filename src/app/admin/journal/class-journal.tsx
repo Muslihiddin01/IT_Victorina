@@ -9,7 +9,7 @@ import { CheckIcon } from "@/components/icons";
 import { ErrorText, Spinner } from "@/components/ui";
 import { api, plural } from "@/lib/client";
 import { GRADE_KEYS, gradeOf, type Grades } from "@/lib/grades";
-import type { ClassJournal, ClassJournalRoom, ClassJournalStudent } from "@/lib/types";
+import type { ClassJournal, ClassJournalRoom, ClassJournalStudent, JsTopicInfo } from "@/lib/types";
 
 const dateShort = (ts: number) => new Date(ts).toLocaleDateString("ru-RU", { day: "numeric", month: "short" });
 const dateLong = (ts: number) => new Date(ts).toLocaleDateString("ru-RU", { day: "numeric", month: "long" });
@@ -38,7 +38,7 @@ export function ClassJournalView() {
 
   if (!data) return error ? <ErrorText>{error}</ErrorText> : <Spinner className="size-6 text-cobalt" />;
 
-  const { students, rooms, typingGoal } = data;
+  const { students, rooms, typingGoal, jsTopics } = data;
   const passed = students.filter((s) => s.typingBest !== null && s.typingBest >= typingGoal).length;
 
   return (
@@ -46,7 +46,7 @@ export function ClassJournalView() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-bold">Журнал</h1>
-          <p className="mt-1 text-muted">Оценки за тесты и лучший результат печатания каждого ученика.</p>
+          <p className="mt-1 text-muted">Оценки за тесты, лучший результат печатания и пройденные темы JavaScript.</p>
         </div>
         <div className="relative">
           <button className="btn btn-soft btn-sm" aria-expanded={showGrades} onClick={() => setShowGrades(!showGrades)}>
@@ -85,6 +85,10 @@ export function ClassJournalView() {
                   <span className="block font-normal">норма {typingGoal}</span>
                 </th>
                 <th className="border-b border-line bg-paper px-3 py-3 font-semibold">
+                  JavaScript
+                  <span className="block font-normal">пройдено тем</span>
+                </th>
+                <th className="border-b border-line bg-paper px-3 py-3 font-semibold">
                   Средняя
                   <span className="block font-normal">оценка</span>
                 </th>
@@ -95,11 +99,32 @@ export function ClassJournalView() {
             </thead>
             <tbody>
               {students.map((student) => (
-                <StudentLine key={student.id} student={student} rooms={rooms} goal={typingGoal} grades={grades} />
+                <StudentLine
+                  key={student.id}
+                  student={student}
+                  rooms={rooms}
+                  goal={typingGoal}
+                  grades={grades}
+                  jsTopics={jsTopics}
+                />
               ))}
             </tbody>
           </table>
         </div>
+      )}
+      {students.length > 0 && (
+        <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
+          <span>Квадратики JavaScript — темы по порядку:</span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="size-3.5 rounded-[4px] bg-green" /> пройдена (все задачи решены)
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="size-3.5 rounded-[4px] bg-key-edge" /> начата
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="size-3.5 rounded-[4px] bg-line" /> не начата
+          </span>
+        </p>
       )}
       {students.length > 0 && rooms.length === 0 && (
         <p className="text-muted">Тестов с вопросами у этой группы ещё не было — здесь появятся их оценки.</p>
@@ -131,11 +156,13 @@ function StudentLine({
   rooms,
   goal,
   grades,
+  jsTopics,
 }: {
   student: ClassJournalStudent;
   rooms: ClassJournalRoom[];
   goal: number;
   grades: Grades;
+  jsTopics: JsTopicInfo[];
 }) {
   const marks = rooms
     .map((room) => student.results[room.id])
@@ -173,6 +200,7 @@ function StudentLine({
           </span>
         )}
       </td>
+      <JsCell student={student} topics={jsTopics} />
       <td className="border-b border-line px-3 py-2.5 font-display text-lg font-bold group-last:border-b-0">
         {average === null ? (
           <span className="font-sans text-base font-normal text-muted">—</span>
@@ -200,6 +228,34 @@ function StudentLine({
         );
       })}
     </tr>
+  );
+}
+
+// JavaScript: квадратик на каждую тему (зелёный — все задачи решены) и сколько тем пройдено
+function JsCell({ student, topics }: { student: ClassJournalStudent; topics: JsTopicInfo[] }) {
+  const passed = topics.filter((topic) => (student.js[topic.id] ?? 0) >= topic.total).length;
+  return (
+    <td className="border-b border-line px-3 py-2.5 group-last:border-b-0">
+      <span className="inline-flex items-center gap-2 whitespace-nowrap">
+        <span className="flex gap-1">
+          {topics.map((topic) => {
+            const solved = student.js[topic.id] ?? 0;
+            return (
+              <span
+                key={topic.id}
+                title={`${topic.title}: ${solved} из ${topic.total}`}
+                className={`size-3.5 rounded-[4px] ${
+                  solved >= topic.total ? "bg-green" : solved > 0 ? "bg-key-edge" : "bg-line"
+                }`}
+              />
+            );
+          })}
+        </span>
+        <span className={`text-sm ${passed ? "font-semibold text-green-edge" : "text-muted"}`}>
+          {passed}/{topics.length}
+        </span>
+      </span>
+    </td>
   );
 }
 

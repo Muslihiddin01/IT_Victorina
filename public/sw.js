@@ -28,6 +28,22 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // Запуск кода в практике JavaScript: свежий файл из интернета, без интернета — сохранённый
+  if (url.pathname === "/js-runner.js") {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE).then((cache) => cache.put(request, copy));
+          }
+          return response;
+        })
+        .catch(async () => (await caches.open(CACHE)).match(request).then((cached) => cached || Response.error())),
+    );
+    return;
+  }
+
   // Страницы — сначала из интернета (свежие), а без интернета — сохранённая копия
   if (request.mode === "navigate") {
     event.respondWith(

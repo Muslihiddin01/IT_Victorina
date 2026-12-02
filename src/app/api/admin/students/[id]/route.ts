@@ -3,6 +3,7 @@ import { getDb } from "@/lib/db";
 import { ms } from "@/lib/db";
 import { checkGroupId } from "@/lib/groups";
 import { HttpError, json, readJson, route } from "@/lib/http";
+import { studentJs } from "@/lib/js-progress";
 import { generatePassword } from "@/lib/students";
 import type { StudentJournal } from "@/lib/types";
 
@@ -10,7 +11,7 @@ function checkId(id: string) {
   if (!/^[0-9a-f-]{36}$/i.test(id)) throw new HttpError(404, "Ученик не найден");
 }
 
-// GET /api/admin/students/:id — журнал ученика: все его тесты по порядку
+// GET /api/admin/students/:id — журнал ученика: все его тесты по порядку и практика JavaScript
 export const GET = route(async (req, { id }) => {
   await requireUser(req, "admin");
   checkId(id);
@@ -60,6 +61,7 @@ export const GET = route(async (req, { id }) => {
       onlineCount: row.online_count,
       onlineMode: row.online_mode,
     })),
+    js: await studentJs(db, id),
   };
   return json(payload);
 });

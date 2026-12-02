@@ -68,7 +68,7 @@ export function Practice() {
           <p className="mt-2 text-lg leading-relaxed text-muted">{t.practiceLead}</p>
           <ErrorText>{err(error)}</ErrorText>
 
-          {/* Печатание на скорость — обычная ссылка, страница загрузится целиком */}
+          {/* Печатание и JavaScript — обычные ссылки, страница загрузится целиком */}
           <a
             href="/typing"
             className="mt-6 flex w-full items-center gap-4 rounded-[20px] border-[1.5px] border-line bg-white p-4 text-left shadow-[0_4px_0_var(--color-line)] transition hover:border-key-edge active:translate-y-1 active:shadow-none"
@@ -80,6 +80,21 @@ export function Practice() {
             <span className="min-w-0 flex-1">
               <span className="block font-display text-lg font-bold leading-snug">{t.typingTitle}</span>
               <span className="block text-[15px] text-muted">{t.typingCardHint}</span>
+            </span>
+          </a>
+
+          {/* Практика JavaScript: темы, объяснения и задачи с запуском кода */}
+          <a
+            href="/js"
+            className="mt-3 flex w-full items-center gap-4 rounded-[20px] border-[1.5px] border-line bg-white p-4 text-left shadow-[0_4px_0_var(--color-line)] transition hover:border-key-edge active:translate-y-1 active:shadow-none"
+          >
+            <span className="flex gap-1 text-[15px]" aria-hidden>
+              <span className="keycap size-[1.9em] -rotate-6 !bg-sun-soft !text-[#7a4f00]">{"{"}</span>
+              <span className="keycap size-[1.9em] rotate-6 !bg-sun-soft !text-[#7a4f00]">{"}"}</span>
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-display text-lg font-bold leading-snug">{t.jsTitle}</span>
+              <span className="block text-[15px] text-muted">{t.jsCardHint}</span>
             </span>
           </a>
 

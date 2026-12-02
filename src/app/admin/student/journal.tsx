@@ -5,11 +5,11 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { GradeBadge, GradesEditor, useGrades } from "@/components/grades";
-import { LeaveIcon, WifiIcon } from "@/components/icons";
+import { CheckIcon, LeaveIcon, WifiIcon } from "@/components/icons";
 import { ErrorText, Spinner } from "@/components/ui";
 import { api, plural } from "@/lib/client";
 import { GRADE_KEYS, gradeOf, type Grades } from "@/lib/grades";
-import type { JournalTest, StudentJournal } from "@/lib/types";
+import type { JournalTest, StudentJournal, StudentJsTopic } from "@/lib/types";
 
 const dateShort = (ts: number) => new Date(ts).toLocaleDateString("ru-RU", { day: "numeric", month: "short" });
 const dateLong = (ts: number) =>
@@ -116,6 +116,8 @@ export function Journal() {
         )}
       </section>
 
+      <JsSection topics={data.js} />
+
       <section>
         <h2 className="font-display text-lg font-bold">Все тесты</h2>
         {data.tests.length === 0 ? (
@@ -141,6 +143,68 @@ export function Journal() {
         )}
       </section>
     </div>
+  );
+}
+
+// Практика JavaScript: темы, сколько задач решено и код ученика по каждой задаче
+function JsSection({ topics }: { topics: StudentJsTopic[] }) {
+  const passed = topics.filter((topic) => topic.solved.length === topic.total).length;
+  const solved = topics.reduce((sum, topic) => sum + topic.solved.length, 0);
+  const total = topics.reduce((sum, topic) => sum + topic.total, 0);
+  return (
+    <section>
+      <h2 className="font-display text-lg font-bold">Практика JavaScript</h2>
+      <p className="text-sm text-muted">
+        Пройдено тем: {passed} из {topics.length} · решено задач: {solved} из {total}. Нажмите на тему, чтобы увидеть код
+        ученика.
+      </p>
+      <div className="mt-3 space-y-2">
+        {topics.map((topic) => (
+          <JsTopicRow key={topic.id} topic={topic} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function JsTopicRow({ topic }: { topic: StudentJsTopic }) {
+  const count = topic.solved.length;
+  const done = count === topic.total;
+  return (
+    <details className="panel group px-4 py-3">
+      <summary className="flex cursor-pointer list-none items-center gap-3">
+        <span
+          className={`grid size-8 flex-none place-items-center rounded-lg font-display text-sm font-bold ${
+            done ? "bg-green text-white" : count ? "bg-cobalt-soft text-cobalt" : "bg-line/60 text-muted"
+          }`}
+        >
+          {done ? <CheckIcon className="size-5" /> : count}
+        </span>
+        <span className="min-w-0 flex-1 font-semibold">{topic.title}</span>
+        <span className={`text-sm ${done ? "font-semibold text-green-edge" : "text-muted"}`}>
+          {done ? "тема пройдена" : `${count} из ${topic.total}`}
+        </span>
+        <span className="text-muted transition group-open:rotate-180" aria-hidden>
+          ▾
+        </span>
+      </summary>
+      {count === 0 ? (
+        <p className="mt-3 text-muted">Задачи этой темы ещё не решены.</p>
+      ) : (
+        <ol className="mt-3 space-y-3">
+          {topic.solved.map((task) => (
+            <li key={task.taskId}>
+              <p className="text-sm font-semibold">
+                {task.number}. {task.title} <span className="font-normal text-muted">· {dateLong(task.solvedAt)}</span>
+              </p>
+              <pre className="code-font mt-1 overflow-x-auto rounded-xl bg-[#14213d] px-3 py-2 text-[#e8edf8]">
+                {task.code}
+              </pre>
+            </li>
+          ))}
+        </ol>
+      )}
+    </details>
   );
 }
 
