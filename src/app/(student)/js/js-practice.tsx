@@ -1,19 +1,20 @@
 "use client";
 
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
 import { CodeEditor } from "@/components/code-editor";
 import { CheckIcon } from "@/components/icons";
 import { RichText } from "@/components/rich-text";
-import { StudentHeader } from "@/components/student-header";
-import { ErrorText, FullScreenLoader, Spinner } from "@/components/ui";
+import { useMe } from "@/components/student-shell";
+import { ErrorText, PageLoader, Spinner } from "@/components/ui";
 import { api } from "@/lib/client";
 import { RU_TEXT, useLang } from "@/lib/i18n";
 import { runRequest, type Reply } from "@/lib/js/check";
 import { findTopic, pick, TASK_COUNT, TOPICS, type Topic } from "@/lib/js/course";
 import { runCode, warmUp } from "@/lib/js/runner";
-import type { JsSolved, Me } from "@/lib/types";
+import type { JsSolved } from "@/lib/types";
 
 import { errorLineOf, OutputPanel, solvedIn, TaskChips, type Go } from "./parts";
 import { TaskView } from "./task-view";
@@ -21,28 +22,18 @@ import { TaskView } from "./task-view";
 export function JsPractice() {
   const params = useSearchParams();
   const { t, err } = useLang();
-  const [me, setMe] = useState<Me | null>(null);
+  const me = useMe();
   const [solved, setSolved] = useState<Map<string, string> | null>(null); // задача → код верного решения
   const [error, setError] = useState("");
 
   useEffect(() => {
     warmUp(); // поток для запуска кода готовим заранее
-    api<{ user: Me | null }>("/api/me")
-      .then(async ({ user }) => {
-        if (!user) {
-          window.location.replace("/login");
-          return;
-        }
-        setMe(user);
-        try {
-          const data = await api<{ solved: JsSolved[] }>("/api/js");
-          setSolved(new Map(data.solved.map((item) => [item.taskId, item.code])));
-        } catch (e) {
-          setError(e instanceof Error ? e.message : RU_TEXT.error);
-          setSolved(new Map());
-        }
-      })
-      .catch((e) => setError(e instanceof Error ? e.message : RU_TEXT.error));
+    api<{ solved: JsSolved[] }>("/api/js")
+      .then((data) => setSolved(new Map(data.solved.map((item) => [item.taskId, item.code]))))
+      .catch((e) => {
+        setError(e instanceof Error ? e.message : RU_TEXT.error);
+        setSolved(new Map());
+      });
   }, []);
 
   // Переходы — через адрес страницы: «Назад» в браузере работает, обновление не сбрасывает место
@@ -56,23 +47,14 @@ export function JsPractice() {
     setSolved((current) => new Map(current).set(taskId, code));
   }, []);
 
-  if (!me) {
-    return error ? (
-      <main className="mx-auto w-full max-w-xl px-4 pt-8">
-        <ErrorText>{err(error)}</ErrorText>
-      </main>
-    ) : (
-      <FullScreenLoader />
-    );
-  }
+  if (!me) return <PageLoader />;
 
   const topic = findTopic(params.get("topic"));
   const number = Number(params.get("task"));
   const task = topic && Number.isInteger(number) && number >= 1 && number <= topic.tasks.length ? number : 0;
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 pb-12 pt-4 sm:px-6">
-      <StudentHeader active="practice" />
+    <>
       {me.role !== "student" && (
         <p className="mt-4 rounded-2xl bg-sun-soft px-4 py-3 text-[15px] font-semibold text-[#7a4f00]">{t.jsTeacherNote}</p>
       )}
@@ -82,7 +64,7 @@ export function JsPractice() {
         </div>
       )}
       {!solved ? (
-        <Spinner className="mt-8 size-6 text-cobalt" />
+        <PageLoader />
       ) : !topic ? (
         <TopicList solved={solved} go={go} />
       ) : task ? (
@@ -98,7 +80,7 @@ export function JsPractice() {
       ) : (
         <TopicIntro key={topic.id} topic={topic} solved={solved} go={go} />
       )}
-    </main>
+    </>
   );
 }
 
@@ -107,9 +89,9 @@ function TopicList({ solved, go }: { solved: Map<string, string>; go: Go }) {
   const passed = TOPICS.filter((topic) => solvedIn(topic, solved) === topic.tasks.length).length;
   return (
     <section className="mt-6">
-      <a href="/practice" className="text-[15px] font-semibold text-cobalt">
+      <Link href="/practice" className="text-[15px] font-semibold text-cobalt">
         ← {t.navPractice}
-      </a>
+      </Link>
       <h1 className="mt-3 font-display text-[28px] font-bold leading-tight">{t.jsTitle}</h1>
       <p className="mt-2 text-lg leading-relaxed text-muted">{t.jsLead}</p>
       <p className="mt-3 text-[15px] font-semibold text-ink">

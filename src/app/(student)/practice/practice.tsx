@@ -1,65 +1,52 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { CheckIcon } from "@/components/icons";
 import { QuestionImage } from "@/components/question-image";
-import { StudentHeader } from "@/components/student-header";
-import { ErrorText, FullScreenLoader, Spinner } from "@/components/ui";
+import { useMe } from "@/components/student-shell";
+import { ErrorText, KeysLoader, PageLoader } from "@/components/ui";
 import { api, ApiError } from "@/lib/client";
 import { localize, RU_TEXT, useLang } from "@/lib/i18n";
-import type { Me, PracticeSet, PracticeTopic } from "@/lib/types";
+import type { PracticeSet, PracticeTopic } from "@/lib/types";
 
 const LETTERS = ["А", "Б", "В", "Г", "Д", "Е"];
 const ALL = "all";
 const ALL_COUNT = 20; // столько вопросов в «Все темы» (как на сервере)
 
 // Какая тема открыта — хранится в адресе (/practice?topic=3), чтобы обновление страницы не сбрасывало выбор
-function topicFromUrl() {
-  return new URLSearchParams(window.location.search).get("topic");
-}
 function setTopicInUrl(topic: string | null) {
   window.history.replaceState(null, "", topic ? `/practice?topic=${topic}` : "/practice");
 }
 
 export function Practice() {
-  const [me, setMe] = useState<Me | null>(null);
+  const me = useMe();
+  // Тема берётся из адреса: пункт меню «Тренировка» (/practice) всегда ведёт к списку тем
+  const topic = useSearchParams().get("topic");
   const [topics, setTopics] = useState<PracticeTopic[] | null>(null);
-  const [topic, setTopic] = useState<string | null>(null);
   const [error, setError] = useState("");
   const { lang, t, err } = useLang();
 
   useEffect(() => {
-    api<{ user: Me | null }>("/api/me")
-      .then(async ({ user }) => {
-        if (!user) {
-          window.location.replace("/login");
-          return;
-        }
-        setMe(user);
-        setTopic(topicFromUrl());
-        const data = await api<{ topics: PracticeTopic[] }>("/api/practice");
-        setTopics(data.topics);
-      })
+    api<{ topics: PracticeTopic[] }>("/api/practice")
+      .then((data) => setTopics(data.topics))
       .catch((e) => setError(e instanceof Error ? e.message : RU_TEXT.error));
   }, []);
 
   // useCallback — чтобы смена языка не перезапускала тренировку (Session зависит от этих функций)
   const open = useCallback((next: string | null) => {
     setTopicInUrl(next);
-    setTopic(next);
     window.scrollTo({ top: 0 });
   }, []);
   const backToList = useCallback(() => open(null), [open]);
 
-  if (!me && !error) return <FullScreenLoader />;
-
+  if (!me) return <PageLoader />;
   const total = topics?.reduce((sum, item) => sum + item.count, 0) ?? 0;
 
   return (
-    <main className="mx-auto flex w-full max-w-xl flex-1 flex-col px-4 pb-10 pt-4 sm:px-6">
-      <StudentHeader active="practice" />
-
+    <>
       {topic ? (
         <Session key={topic} topic={topic} onBack={backToList} />
       ) : (
@@ -68,8 +55,8 @@ export function Practice() {
           <p className="mt-2 text-lg leading-relaxed text-muted">{t.practiceLead}</p>
           <ErrorText>{err(error)}</ErrorText>
 
-          {/* Печатание и JavaScript — обычные ссылки, страница загрузится целиком */}
-          <a
+          {/* Печатание и JavaScript открываются здесь же: шапка остаётся, загружается только страница */}
+          <Link
             href="/typing"
             className="mt-6 flex w-full items-center gap-4 rounded-[20px] border-[1.5px] border-line bg-white p-4 text-left shadow-[0_4px_0_var(--color-line)] transition hover:border-key-edge active:translate-y-1 active:shadow-none"
           >
@@ -81,10 +68,10 @@ export function Practice() {
               <span className="block font-display text-lg font-bold leading-snug">{t.typingTitle}</span>
               <span className="block text-[15px] text-muted">{t.typingCardHint}</span>
             </span>
-          </a>
+          </Link>
 
           {/* Практика JavaScript: темы, объяснения и задачи с запуском кода */}
-          <a
+          <Link
             href="/js"
             className="mt-3 flex w-full items-center gap-4 rounded-[20px] border-[1.5px] border-line bg-white p-4 text-left shadow-[0_4px_0_var(--color-line)] transition hover:border-key-edge active:translate-y-1 active:shadow-none"
           >
@@ -96,10 +83,10 @@ export function Practice() {
               <span className="block font-display text-lg font-bold leading-snug">{t.jsTitle}</span>
               <span className="block text-[15px] text-muted">{t.jsCardHint}</span>
             </span>
-          </a>
+          </Link>
 
           {!topics ? (
-            !error && <Spinner className="mt-6 size-6 text-cobalt" />
+            !error && <KeysLoader className="mt-10 text-[18px]" />
           ) : topics.length === 0 ? (
             <p className="mt-6 text-muted">{t.noTopics}</p>
           ) : (
@@ -137,7 +124,7 @@ export function Practice() {
           )}
         </section>
       )}
-    </main>
+    </>
   );
 }
 
@@ -170,9 +157,12 @@ function Session({ topic, onBack }: { topic: string; onBack: () => void }) {
     }
   }, [topic, onBack]);
 
+  // Вопросы грузим один раз при открытии темы. Если ученик ушёл по меню и вернулся (Next хранит страницу скрытой),
+  // эффект запустится снова — но вопросы и ответы уже есть, он продолжит с того же места.
+  const started = useRef(false);
   useEffect(() => {
-    // Загрузка вопросов при открытии темы
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (started.current) return;
+    started.current = true;
     load();
   }, [load]);
 
@@ -200,7 +190,7 @@ function Session({ topic, onBack }: { topic: string; onBack: () => void }) {
       </section>
     );
   }
-  if (!set) return <Spinner className="mt-8 size-6 text-cobalt" />;
+  if (!set) return <PageLoader />;
 
   const title = (lang === "tj" && set.titleTj) || set.title;
   const total = set.questions.length;

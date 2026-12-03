@@ -1,36 +1,23 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
 
-import { StudentHeader } from "@/components/student-header";
+import { useMe } from "@/components/student-shell";
 import { TypingTest } from "@/components/typing-test";
-import { ErrorText, FullScreenLoader, Spinner } from "@/components/ui";
+import { ErrorText, KeysLoader, PageLoader, Spinner } from "@/components/ui";
 import { api, ApiError } from "@/lib/client";
 import { RU_TEXT, useLang } from "@/lib/i18n";
-import type { Me, RoomState, TypingMe } from "@/lib/types";
+import type { RoomState, TypingMe } from "@/lib/types";
 import { makeWords, TYPING_SECONDS, type TypingResult, type TypingSeconds } from "@/lib/typing";
 
 export function Typing() {
-  const [me, setMe] = useState<Me | null>(null);
-  const [roomId, setRoomId] = useState<string | null>(null);
-
-  useEffect(() => {
-    api<{ user: Me | null }>("/api/me")
-      .then(({ user }) => {
-        if (!user) return window.location.replace("/login");
-        setRoomId(new URLSearchParams(window.location.search).get("room"));
-        setMe(user);
-      })
-      .catch(() => window.location.replace("/login"));
-  }, []);
-
-  if (!me) return <FullScreenLoader />;
-  return (
-    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-4 pb-10 pt-4 sm:px-6">
-      <StudentHeader active={roomId ? "join" : "practice"} />
-      {roomId ? <RoomTyping roomId={roomId} /> : <PracticeTyping />}
-    </main>
-  );
+  const me = useMe();
+  const roomId = useSearchParams().get("room");
+  if (!me) return <PageLoader />;
+  // key — чтобы другая комната (или тренировка) начиналась с чистого листа
+  return roomId ? <RoomTyping key={roomId} roomId={roomId} /> : <PracticeTyping />;
 }
 
 // Тренировка: сколько угодно попыток, каждая сохраняется — лучший результат учитель видит в журнале
@@ -52,6 +39,10 @@ function PracticeTyping() {
       .then(setInfo)
       .catch(() => {});
   }, []);
+
+  // Ушёл по меню на другую страницу — Next прячет эту, а не закрывает. Начатая попытка не должна досчитаться
+  // в фоне: когда ученик вернётся, его ждут новые слова.
+  useLayoutEffect(() => () => setRound((n) => n + 1), []);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -91,9 +82,9 @@ function PracticeTyping() {
   const passed = info !== null && info.best !== null && info.best >= info.goal;
   return (
     <section className="mt-6">
-      <a href="/practice" className="text-[15px] font-semibold text-cobalt">
+      <Link href="/practice" className="text-[15px] font-semibold text-cobalt">
         ← {t.backToTopics}
-      </a>
+      </Link>
       <h1 className="mt-3 font-display text-[28px] font-bold leading-tight">{t.typingTitle}</h1>
       <p className="mt-2 text-lg leading-relaxed text-muted">{t.typingLead}</p>
 
@@ -191,6 +182,7 @@ function Result({ wpm, seconds, goal }: { wpm: number; seconds: number; goal: nu
 // Тест учителя: ждём начала, печатаем один раз, результат уходит учителю
 function RoomTyping({ roomId }: { roomId: string }) {
   const { t, err } = useLang();
+  const router = useRouter();
   const [state, setState] = useState<RoomState | null>(null);
   const [result, setResult] = useState<TypingResult | null>(null);
   const [sent, setSent] = useState<number | null>(null);
@@ -204,10 +196,10 @@ function RoomTyping({ roomId }: { roomId: string }) {
       setState(await api<RoomState>(`/api/rooms/${roomId}`));
       setError("");
     } catch (e) {
-      if (e instanceof ApiError && (e.status === 403 || e.status === 404)) window.location.replace("/join");
+      if (e instanceof ApiError && (e.status === 403 || e.status === 404)) router.replace("/join");
       else setError(e instanceof Error ? e.message : RU_TEXT.error);
     }
-  }, [roomId]);
+  }, [roomId, router]);
 
   useEffect(() => {
     const first = setTimeout(load, 0);
@@ -249,7 +241,7 @@ function RoomTyping({ roomId }: { roomId: string }) {
         <ErrorText>{err(error)}</ErrorText>
       </div>
     ) : (
-      <Spinner className="mt-8 size-6 text-cobalt" />
+      <PageLoader />
     );
   }
 
@@ -284,7 +276,7 @@ function RoomTyping({ roomId }: { roomId: string }) {
           </>
         ) : room.status === "waiting" ? (
           <div className="rounded-[24px] bg-white px-6 py-8 text-center shadow-[0_4px_0_var(--color-line)]">
-            <Spinner className="mx-auto size-7 text-cobalt" />
+            <KeysLoader className="text-[16px]" />
             <p className="mt-4 text-lg font-semibold">{t.typingWaiting}</p>
             <p className="mt-1 text-muted">
               {state.joinedCount} {t.studentsHere(state.joinedCount)}
@@ -302,9 +294,9 @@ function RoomTyping({ roomId }: { roomId: string }) {
         )}
       </div>
 
-      <a href="/join" className="btn btn-soft mt-8 w-full">
+      <Link href="/join" className="btn btn-soft mt-8 w-full">
         {t.otherCode}
-      </a>
+      </Link>
     </section>
   );
 }

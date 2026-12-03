@@ -1,16 +1,17 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { GradeBadge } from "@/components/grades";
 import { CheckIcon } from "@/components/icons";
-import { StudentHeader } from "@/components/student-header";
-import { ErrorText, FullScreenLoader, Spinner } from "@/components/ui";
+import { useMe } from "@/components/student-shell";
+import { ErrorText, PageLoader } from "@/components/ui";
 import { api } from "@/lib/client";
 import { GRADE_KEYS, gradeOf } from "@/lib/grades";
 import { RU_TEXT, useLang, type Lang } from "@/lib/i18n";
 import { pick, TOPICS } from "@/lib/js/course";
-import type { Me, MyJournal, MyJournalTest } from "@/lib/types";
+import type { MyJournal, MyJournalTest } from "@/lib/types";
 
 const MONTHS_TJ = ["январ", "феврал", "март", "апрел", "май", "июн", "июл", "август", "сентябр", "октябр", "ноябр", "декабр"];
 
@@ -27,45 +28,34 @@ const partOf = (test: MyJournalTest) =>
 
 export function MyJournalPage() {
   const { t, err } = useLang();
-  const [me, setMe] = useState<Me | null>(null);
+  const me = useMe();
   const [data, setData] = useState<MyJournal | null>(null);
   const [error, setError] = useState("");
 
+  const student = me?.role === "student";
   useEffect(() => {
-    api<{ user: Me | null }>("/api/me")
-      .then(async ({ user }) => {
-        if (!user) {
-          window.location.replace("/login");
-          return;
-        }
-        setMe(user);
-        if (user.role === "student") setData(await api<MyJournal>("/api/journal"));
-      })
+    if (!student) return; // у учителя своего журнала ученика нет
+    api<MyJournal>("/api/journal")
+      .then(setData)
       .catch((e) => setError(e instanceof Error ? e.message : RU_TEXT.error));
-  }, []);
+  }, [student]);
 
-  if (!me && !error) return <FullScreenLoader />;
-
-  return (
-    <main className="mx-auto flex w-full max-w-xl flex-1 flex-col px-4 pb-12 pt-4 sm:px-6">
-      <StudentHeader active="journal" />
-      {error ? (
-        <div className="mt-6">
-          <ErrorText>{err(error)}</ErrorText>
-        </div>
-      ) : me && me.role !== "student" ? (
-        <div className="mt-6 rounded-2xl bg-sun-soft px-4 py-3 text-[15px] font-semibold text-[#7a4f00]">
-          <p>{t.journalTeacherNote}</p>
-          <a href="/admin/journal" className="mt-2 inline-block text-cobalt">
-            {t.journalTeacherLink} →
-          </a>
-        </div>
-      ) : !data ? (
-        <Spinner className="mt-8 size-6 text-cobalt" />
-      ) : (
-        <Journal data={data} />
-      )}
-    </main>
+  if (!me) return <PageLoader />;
+  return error ? (
+    <div className="mt-6">
+      <ErrorText>{err(error)}</ErrorText>
+    </div>
+  ) : me.role !== "student" ? (
+    <div className="mt-6 rounded-2xl bg-sun-soft px-4 py-3 text-[15px] font-semibold text-[#7a4f00]">
+      <p>{t.journalTeacherNote}</p>
+      <a href="/admin/journal" className="mt-2 inline-block text-cobalt">
+        {t.journalTeacherLink} →
+      </a>
+    </div>
+  ) : !data ? (
+    <PageLoader />
+  ) : (
+    <Journal data={data} />
   );
 }
 
@@ -168,7 +158,7 @@ function Tests({ data }: { data: MyJournal }) {
   );
 }
 
-// Печатание: рекорд и норма. Ссылки — обычные: страница загрузится целиком (как в меню)
+// Печатание: рекорд и норма. Ссылка открывает тренировку здесь же, шапка остаётся
 function Typing({ best, goal }: { best: number | null; goal: number }) {
   const { t } = useLang();
   const passed = best !== null && best >= goal;
@@ -190,9 +180,9 @@ function Typing({ best, goal }: { best: number | null; goal: number }) {
             {passed ? t.typingGoalPassed(goal) : t.typingGoalMissed(goal, goal - best)}
           </p>
         )}
-        <a href="/typing" className="mt-2 inline-block text-cobalt">
+        <Link href="/typing" className="mt-2 inline-block text-cobalt">
           {t.journalToTyping} →
-        </a>
+        </Link>
       </div>
     </section>
   );
@@ -208,9 +198,9 @@ function JsTopics({ solved }: { solved: Record<string, number> }) {
     <section>
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="font-display text-xl font-bold">{t.jsTitle}</h2>
-        <a href="/js" className="text-[15px] font-semibold text-cobalt">
+        <Link href="/js" className="text-[15px] font-semibold text-cobalt">
           {t.journalToJs} →
-        </a>
+        </Link>
       </div>
       <p className="mt-1 text-sm text-muted">{t.jsProgress(passed, TOPICS.length, tasks, all)}</p>
       <ol className="mt-3 space-y-2">
@@ -220,7 +210,7 @@ function JsTopics({ solved }: { solved: Record<string, number> }) {
           const complete = done === total;
           return (
             <li key={topic.id}>
-              <a
+              <Link
                 href={`/js?topic=${topic.id}`}
                 className="flex items-center gap-3 rounded-2xl border-[1.5px] border-line bg-white px-4 py-3 transition hover:border-key-edge"
               >
@@ -246,7 +236,7 @@ function JsTopics({ solved }: { solved: Record<string, number> }) {
                 >
                   {complete ? t.jsTopicPassed : `${done} / ${total}`}
                 </span>
-              </a>
+              </Link>
             </li>
           );
         })}

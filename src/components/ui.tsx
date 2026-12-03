@@ -63,10 +63,40 @@ export function ErrorText({ children }: { children: ReactNode }) {
   );
 }
 
+// Загрузка: клавиши «I», «T» и Enter нажимаются по очереди (анимация — .loader-keys в globals.css).
+// Spinner остаётся только внутри кнопок.
+export function KeysLoader({ className = "text-[18px]" }: { className?: string }) {
+  return (
+    <span role="status" aria-label="Загрузка" className={`loader-keys ${className}`}>
+      <span className="keycap loader-key" aria-hidden>
+        I
+      </span>
+      <span className="keycap loader-key" aria-hidden>
+        T
+      </span>
+      <span className="keycap loader-key" aria-hidden>
+        <svg className="size-[0.9em]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
+          <path d="M19 5v6a3 3 0 0 1-3 3H6" strokeLinecap="round" />
+          <path d="m10 9-5 5 5 5" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </span>
+    </span>
+  );
+}
+
+// Загрузка части страницы: занимает свободное место и стоит посередине
+export function PageLoader() {
+  return (
+    <div className="grid flex-1 place-items-center py-16">
+      <KeysLoader />
+    </div>
+  );
+}
+
 export function FullScreenLoader() {
   return (
-    <main className="grid flex-1 place-items-center text-cobalt">
-      <Spinner className="size-8" />
+    <main className="grid flex-1 place-items-center">
+      <KeysLoader className="text-[24px]" />
     </main>
   );
 }
