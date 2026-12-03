@@ -57,9 +57,9 @@ export function TaskChips({
 }
 
 // Ошибка простыми словами + как её написал браузер (пригодится, чтобы привыкать к настоящим ошибкам)
-export function ErrorMessage({ error, code, inputs }: { error: ErrInfo; code: string; inputs: string[] }) {
+export function ErrorMessage({ error, code }: { error: ErrInfo; code: string }) {
   const { lang, t } = useLang();
-  const info = explainError(error, code, inputs, lang);
+  const info = explainError(error, code, lang);
   return (
     <div>
       <p className="font-sans font-semibold leading-snug">
@@ -72,21 +72,19 @@ export function ErrorMessage({ error, code, inputs }: { error: ErrInfo; code: st
 }
 
 // Строка с ошибкой, которую подсветить в редакторе
-export function errorLineOf(reply: Reply | null, code: string, inputs: string[]) {
+export function errorLineOf(reply: Reply | null, code: string) {
   const error = reply?.compileError ?? reply?.cases?.[0]?.error;
-  return error ? explainError(error, code, inputs, "ru").line : null;
+  return error ? explainError(error, code, "ru").line : null;
 }
 
 // Что вывел код: как консоль браузера. quiet — ошибку уже показали выше (в итоге проверки), не повторяем
 export function OutputPanel({
   reply,
   code,
-  inputs,
   quiet = false,
 }: {
   reply: Reply;
   code: string;
-  inputs: string[];
   quiet?: boolean;
 }) {
   const { t } = useLang();
@@ -105,7 +103,7 @@ export function OutputPanel({
           <p className="font-sans font-semibold text-[#ffb4b4]">{t.jsTimeout}</p>
         ) : error ? (
           <div className={`text-[#ffb4b4] ${lines.length ? "mt-3 border-t border-white/10 pt-3" : ""}`}>
-            <ErrorMessage error={error} code={code} inputs={inputs} />
+            <ErrorMessage error={error} code={code} />
           </div>
         ) : (
           lines.length === 0 && <p className="font-sans text-[#8f9cc0]">{t.jsNoOutput}</p>

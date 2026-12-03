@@ -10,15 +10,17 @@ import { useLang } from "@/lib/i18n";
 import {
   checkRequest,
   exampleRequest,
-  formatValue,
+  expectedRequest,
   judge,
   outputLines,
   runRequest,
+  valuesText,
   type Reply,
   type Verdict,
 } from "@/lib/js/check";
 import { pick, taskIn, TOPICS, type Task, type Topic } from "@/lib/js/course";
 import { runCode } from "@/lib/js/runner";
+import { formatValue } from "@/lib/js/vars";
 import type { Me } from "@/lib/types";
 
 import { ErrorMessage, errorLineOf, OutputPanel, solvedIn, TaskChips, type Go } from "./parts";
@@ -62,9 +64,9 @@ export function TaskView({
   const task = topic.tasks[number - 1];
   const view = useMemo(() => taskIn(task, lang), [task, lang]);
   const key = draftKey(me.id, task.id);
-  const inputs = task.inputs ?? [];
 
-  const [code, setCode] = useState(() => readDraft(key) ?? solved.get(task.id) ?? view.starter);
+  // Готового кода нет: ученик пишет всё сам, с пустого редактора
+  const [code, setCode] = useState(() => readDraft(key) ?? solved.get(task.id) ?? "");
   const [reply, setReply] = useState<Reply | null>(null); // что вывел код на примере
   const [verdict, setVerdict] = useState<Verdict | null>(null);
   const [busy, setBusy] = useState<"run" | "check" | null>(null);
@@ -87,7 +89,7 @@ export function TaskView({
   async function run() {
     if (busy) return;
     setBusy("run");
-    setReply(await runCode(runRequest(task, code)));
+    setReply(await runCode(runRequest(code)));
     setVerdict(null);
     setBusy(null);
   }
@@ -108,10 +110,10 @@ export function TaskView({
     setBusy("check");
     const text = code;
     const [expected, actual] = await Promise.all([
-      runCode(checkRequest(task, view.solution)),
+      runCode(expectedRequest(task, view.solution)),
       runCode(checkRequest(task, text)),
     ]);
-    // В консоли — вывод кода на примере (первый набор данных), как после «Запустить»
+    // В консоли — вывод кода как есть (первый запуск), как после «Запустить»
     setReply({ ...actual, cases: actual.cases?.slice(0, 1), calls: undefined });
     const result = judge(task, lang, text, expected, actual);
     setVerdict(result);
@@ -123,8 +125,8 @@ export function TaskView({
   }
 
   function reset() {
-    if (code !== view.starter && !window.confirm(t.jsResetConfirm)) return;
-    setCode(view.starter);
+    if (code.trim() && !window.confirm(t.jsResetConfirm)) return;
+    setCode("");
     writeDraft(key, null);
     setReply(null);
     setVerdict(null);
@@ -135,8 +137,8 @@ export function TaskView({
   // без повтора ошибки и без «ничего не вывел»
   const shownAbove = verdict !== null;
   const errorLine = verdictError
-    ? errorLineOf({ compileError: verdictError }, code, inputs)
-    : errorLineOf(reply, code, inputs);
+    ? errorLineOf({ compileError: verdictError }, code)
+    : errorLineOf(reply, code);
   const total = topic.tasks.length;
 
   return (
@@ -205,7 +207,7 @@ export function TaskView({
       )}
       {reply && (
         <div className="mt-4">
-          <OutputPanel reply={reply} code={code} inputs={inputs} quiet={shownAbove} />
+          <OutputPanel reply={reply} code={code} quiet={shownAbove} />
         </div>
       )}
 
@@ -242,7 +244,7 @@ function LearnBox({ text, code }: { text: string; code: string }) {
 
   useEffect(() => {
     let alive = true;
-    runCode(runRequest(null, code)).then((reply) => {
+    runCode(runRequest(code)).then((reply) => {
       if (alive) setOutput(reply.cases?.[0] ? outputLines(reply.cases[0].logs, "text") : []);
     });
     return () => {
@@ -267,42 +269,27 @@ function LearnBox({ text, code }: { text: string; code: string }) {
   );
 }
 
-// «Дано» и что должно получиться на этих данных
+// Что должно получиться со значениями из условия (считает эталон)
 function ExampleBox({ task, example }: { task: Task; example: Reply | null }) {
   const { t } = useLang();
-  const inputs = task.inputs ?? [];
-  const values = task.cases?.[0] ?? [];
-  const expected = example?.cases?.[0] ? outputLines(example.cases[0].logs, "text") : null;
+  if (!example) return null;
+  const expected = example.cases?.[0] ? outputLines(example.cases[0].logs, "text") : [];
   const call = task.fn ? `${task.fn}(${(task.calls?.[0] ?? []).map(formatValue).join(", ")})` : "";
-  const returned = example?.calls?.[0]?.value?.text;
-  if (!inputs.length && !example) return null;
+  const returned = example.calls?.[0]?.value?.text;
 
   return (
-    <div className="mt-5 grid gap-3 sm:grid-cols-2">
-      {inputs.length > 0 && (
-        <div className="rounded-2xl border-[1.5px] border-line bg-white px-4 py-3">
-          <p className="text-xs font-bold uppercase tracking-wider text-muted">{t.jsGiven}</p>
-          <pre className="code-font mt-1 whitespace-pre-wrap break-words">
-            {inputs.map((name, i) => `${name} = ${formatValue(values[i])}`).join("\n")}
-          </pre>
-          <p className="mt-2 text-sm leading-snug text-muted">{t.jsGivenHint}</p>
-        </div>
-      )}
-      {example && (
-        <div className={`rounded-2xl bg-cobalt-soft px-4 py-3 ${inputs.length ? "" : "sm:col-span-2"}`}>
-          <p className="text-xs font-bold uppercase tracking-wider text-cobalt-edge">
-            {task.fn ? t.jsExample : t.jsShouldPrint}
-          </p>
-          {task.fn ? (
-            <p className="code-font mt-1 break-words">
-              {call} <span className="font-sans text-muted">{t.jsShouldReturn}</span> {returned ?? "…"}
-            </p>
-          ) : (
-            <pre className="code-font mt-1 max-h-64 overflow-auto whitespace-pre-wrap break-words">
-              {expected?.length ? expected.join("\n") : t.jsEmpty}
-            </pre>
-          )}
-        </div>
+    <div className="mt-5 rounded-2xl bg-cobalt-soft px-4 py-3">
+      <p className="text-xs font-bold uppercase tracking-wider text-cobalt-edge">
+        {task.fn ? t.jsExample : t.jsShouldPrint}
+      </p>
+      {task.fn ? (
+        <p className="code-font mt-1 break-words">
+          {call} <span className="font-sans text-muted">{t.jsShouldReturn}</span> {returned ?? "…"}
+        </p>
+      ) : (
+        <pre className="code-font mt-1 max-h-64 overflow-auto whitespace-pre-wrap break-words">
+          {expected.length ? expected.join("\n") : t.jsEmpty}
+        </pre>
       )}
     </div>
   );
@@ -330,8 +317,8 @@ function VerdictBox({
   go: Go;
 }) {
   const { t } = useLang();
-  const inputs = task.inputs ?? [];
-  const caseCount = task.cases?.length ?? 1;
+  const others = (task.vars?.length ?? 0) > 0;
+  const caseCount = others ? (task.cases?.length ?? 1) : 1;
 
   if (verdict.ok) {
     const topicDone = solvedIn(topic, solved) === topic.tasks.length;
@@ -368,21 +355,19 @@ function VerdictBox({
     );
   }
 
-  const values = (index: number) =>
-    inputs.length ? inputs.map((name, i) => `${name} = ${formatValue(task.cases?.[index]?.[i])}`).join(", ") : "";
-
   return (
     <div role="status" className="rounded-2xl bg-red-soft px-4 py-4 text-red-edge">
       <p className="font-display text-xl font-bold">{verdict.kind === "rule" ? t.jsRuleTitle : t.jsWrong}</p>
 
+      {verdict.kind === "missing" && (
+        <p className="mt-2 font-semibold">
+          <Inline text={t.jsMissingVar(verdict.name, verdict.value)} />
+        </p>
+      )}
+
       {verdict.kind === "output" && (
         <>
-          {caseCount > 1 && (
-            <p className="mt-1 text-[15px] font-semibold">
-              {t.jsCaseOf(verdict.caseIndex + 1, caseCount)}
-              {inputs.length > 0 && <span className="code-font font-normal"> · {values(verdict.caseIndex)}</span>}
-            </p>
-          )}
+          {caseCount > 1 && <CaseLine task={task} index={verdict.caseIndex} total={caseCount} />}
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             <Lines title={t.jsExpected} lines={verdict.expected} mark={verdict.line} />
             <Lines title={t.jsGot} lines={verdict.got} mark={verdict.line} />
@@ -413,18 +398,17 @@ function VerdictBox({
 
       {verdict.kind === "error" && (
         <div className="mt-2">
-          {verdict.caseIndex !== null && inputs.length > 0 && caseCount > 1 && (
-            <p className="mb-1 text-[15px] font-semibold">
-              {t.jsCaseOf(verdict.caseIndex + 1, caseCount)}
-              <span className="code-font font-normal"> · {values(verdict.caseIndex)}</span>
-            </p>
+          {verdict.caseIndex !== null && caseCount > 1 && (
+            <div className="mb-2">
+              <CaseLine task={task} index={verdict.caseIndex} total={caseCount} />
+            </div>
           )}
           {verdict.call !== null && (
             <p className="code-font mb-1">
               {task.fn}({(task.calls?.[verdict.call] ?? []).map(formatValue).join(", ")})
             </p>
           )}
-          <ErrorMessage error={verdict.error} code={code} inputs={inputs} />
+          <ErrorMessage error={verdict.error} code={code} />
         </div>
       )}
 
@@ -436,6 +420,23 @@ function VerdictBox({
       )}
       {verdict.kind === "broken" && <p className="mt-2 font-semibold">{t.jsBroken}</p>}
     </div>
+  );
+}
+
+// Какой запуск не прошёл. Первый — код как есть, в остальных сайт поменял значения переменных ученика.
+function CaseLine({ task, index, total }: { task: Task; index: number; total: number }) {
+  const { t } = useLang();
+  return (
+    <p className="mt-1 text-[15px] font-semibold">
+      {t.jsCaseOf(index + 1, total)}
+      {index > 0 && (
+        <>
+          {" "}
+          · <span className="font-normal">{t.jsOtherValues}</span>{" "}
+          <span className="code-font font-normal">{valuesText(task, index)}</span>
+        </>
+      )}
+    </p>
   );
 }
 

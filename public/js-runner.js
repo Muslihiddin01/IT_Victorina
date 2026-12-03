@@ -1,8 +1,8 @@
 // Запуск кода ученика (практика JavaScript). Работает в отдельном потоке (Web Worker):
 // бесконечный цикл не повесит страницу — сайт просто остановит этот поток через 3 секунды.
 //
-// Запрос:  { code, names, cases, fn?, calls? }
-//   names — имена переменных, которые даёт сайт (например ["n"]), cases — их значения для каждой проверки.
+// Запрос:  { codes, fn?, calls? }
+//   codes — код ученика: как есть и с другими значениями его переменных; каждый запускается отдельно.
 //   fn/calls — для задач на функции: имя функции и с какими аргументами её вызвать.
 // Ответ:   { compileError } или { cases: [{ logs, error }], calls?: [{ value, error }], fnMissing? }
 // Строка вывода — { text, canon }: text — как показать, canon — для сравнения (ключи объектов по алфавиту).
@@ -111,11 +111,11 @@ function noPrompt() {
   throw new Error("prompt() is not available here");
 }
 
-// Код ученика превращается в функцию: console и данные сайта — её параметры.
+// Код ученика превращается в функцию: console — её параметр.
 // Для задач на функции в конце возвращаем саму функцию ученика (если он её создал).
-function compile(code, names, fnName) {
+function compile(code, fnName) {
   var tail = fnName ? "\n;return typeof " + fnName + " === 'undefined' ? undefined : " + fnName + ";" : "\n";
-  return Function.apply(null, ["console", "alert", "prompt"].concat(names, [code + tail]));
+  return Function("console", "alert", "prompt", code + tail);
 }
 
 function clone(value) {
@@ -123,26 +123,29 @@ function clone(value) {
 }
 
 function execute(request) {
-  var names = request.names || [];
-  var cases = request.cases && request.cases.length ? request.cases : [[]];
+  var codes = request.codes && request.codes.length ? request.codes : [""];
   var fnName = request.fn && /^[A-Za-z_$][\w$]*$/.test(request.fn) ? request.fn : null;
-  var program;
-  try {
-    program = compile(request.code, names, fnName);
-  } catch (error) {
-    return { compileError: errorInfo(error, true) };
-  }
 
   var reply = { cases: [] };
-  for (var c = 0; c < cases.length; c++) {
+  for (var c = 0; c < codes.length; c++) {
     var logs = [];
     var console = makeConsole(logs);
     var error = null;
     var fn;
+    var program = null;
     try {
-      fn = program.apply(undefined, [console, console.log, noPrompt].concat(clone(cases[c])));
+      program = compile(codes[c], fnName);
     } catch (e) {
-      error = errorInfo(e);
+      // Ошибка в написании видна уже на коде как есть; в других наборах её быть не должно, но на всякий случай
+      if (c === 0) return { compileError: errorInfo(e, true) };
+      error = errorInfo(e, true);
+    }
+    if (program) {
+      try {
+        fn = program(console, console.log, noPrompt);
+      } catch (e) {
+        error = errorInfo(e);
+      }
     }
     reply.cases.push({ logs: logs, error: error });
 

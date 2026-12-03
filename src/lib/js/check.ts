@@ -1,9 +1,10 @@
 // Проверка решения: сравниваем, что вывел код ученика и что вывело эталонное решение
-// с теми же данными. Сам запуск кода — в runner.ts (в браузере) или в тестовом скрипте.
+// с теми же значениями переменных. Сам запуск кода — в runner.ts (в браузере) или в тестовом скрипте.
 
 import { pick, type Lang, type Task } from "./define";
 import type { ErrInfo } from "./errors";
 import { codeForRules } from "./syntax";
+import { findDeclaration, formatValue, withValues } from "./vars";
 
 export type Line = { text: string; canon: string };
 export type CaseRun = { logs: Line[]; error: ErrInfo | null };
@@ -15,11 +16,13 @@ export type Reply = {
   fnMissing?: boolean;
   timeout?: boolean;
 };
-export type RunRequest = { code: string; names: string[]; cases: unknown[][]; fn?: string; calls?: unknown[][] };
+// codes — один и тот же код с разными значениями переменных: каждый запускается отдельно
+export type RunRequest = { codes: string[]; fn?: string; calls?: unknown[][] };
 
 export type Verdict =
   | { ok: true }
   | { ok: false; kind: "timeout" }
+  | { ok: false; kind: "missing"; name: string; value: string }
   | { ok: false; kind: "error"; error: ErrInfo; caseIndex: number | null; call: number | null }
   | { ok: false; kind: "output"; caseIndex: number; expected: string[]; got: string[]; line: number }
   | { ok: false; kind: "fnMissing" }
@@ -27,21 +30,45 @@ export type Verdict =
   | { ok: false; kind: "rule"; message: string }
   | { ok: false; kind: "broken" };
 
-// «Запустить»: код ученика с данными из примера, как есть (функцию тоже не вызываем — только его console.log)
-export function runRequest(task: Task | null, code: string): RunRequest {
-  return { code, names: task?.inputs ?? [], cases: [task?.cases?.[0] ?? []] };
+// Наборы значений переменных; у задачи без переменных — один пустой
+function valueSets(task: Task) {
+  return task.vars?.length && task.cases?.length ? task.cases : [[]];
 }
 
-// «Проверить»: все наборы данных и все вызовы функции
+// Эталон целиком: сначала переменные с нужными значениями — так, как их создал бы ученик
+function reference(task: Task, solution: string, values: unknown[]) {
+  const vars = task.vars ?? [];
+  if (!vars.length) return solution;
+  return vars.map((name, i) => `let ${name} = ${formatValue(values[i])};`).join("\n") + "\n" + solution;
+}
+
+// «Запустить»: код как есть (функцию тоже не вызываем — только его console.log)
+export function runRequest(code: string): RunRequest {
+  return { codes: [code] };
+}
+
+// «Проверить»: код ученика как есть, а потом — с другими значениями его переменных
 export function checkRequest(task: Task, code: string): RunRequest {
-  return { code, names: task.inputs ?? [], cases: task.cases ?? [[]], fn: task.fn, calls: task.calls };
+  const others = valueSets(task)
+    .slice(1)
+    .map((values) => withValues(code, task.vars ?? [], values));
+  return { codes: [code, ...others], fn: task.fn, calls: task.calls };
 }
 
-// Пример для условия задачи: что должно получиться на первом наборе данных
+// Что должно получиться при «Проверить»: эталон с теми же наборами значений
+export function expectedRequest(task: Task, solution: string): RunRequest {
+  return { codes: valueSets(task).map((values) => reference(task, solution, values)), fn: task.fn, calls: task.calls };
+}
+
+// Пример для условия задачи: что должно получиться со значениями из условия
 export function exampleRequest(task: Task, solution: string): RunRequest {
-  return task.fn
-    ? { code: solution, names: [], cases: [[]], fn: task.fn, calls: task.calls?.slice(0, 1) ?? [] }
-    : { code: solution, names: task.inputs ?? [], cases: [task.cases?.[0] ?? []] };
+  const code = reference(task, solution, valueSets(task)[0]);
+  return task.fn ? { codes: [code], fn: task.fn, calls: task.calls?.slice(0, 1) ?? [] } : { codes: [code] };
+}
+
+// Значения переменных в наборе с этим номером: «n = -3, m = 7»
+export function valuesText(task: Task, index: number) {
+  return (task.vars ?? []).map((name, i) => `${name} = ${formatValue(task.cases?.[index]?.[i])}`).join(", ");
 }
 
 // Вывод — по строкам. Пробелы в конце строк и пустые строки в самом конце не считаются.
@@ -55,8 +82,15 @@ export function judge(task: Task, lang: Lang, code: string, expected: Reply, act
   if (actual.timeout) return { ok: false, kind: "timeout" };
   if (expected.timeout || expected.compileError || !expected.cases) return { ok: false, kind: "broken" };
   if (actual.compileError) return { ok: false, kind: "error", error: actual.compileError, caseIndex: null, call: null };
-  const cases = actual.cases ?? [];
 
+  // Переменные из условия ученик создаёт сам: без них не подставить другие значения
+  const vars = task.vars ?? [];
+  const missing = vars.findIndex((name) => !findDeclaration(code, name));
+  if (missing !== -1) {
+    return { ok: false, kind: "missing", name: vars[missing], value: formatValue(task.cases?.[0]?.[missing]) };
+  }
+
+  const cases = actual.cases ?? [];
   if (task.fn) {
     if (cases[0]?.error) return { ok: false, kind: "error", error: cases[0].error, caseIndex: null, call: null };
     if (actual.fnMissing || !actual.calls) return { ok: false, kind: "fnMissing" };
@@ -99,15 +133,4 @@ export function judge(task: Task, lang: Lang, code: string, expected: Reply, act
     if (!rule.pattern.test(clean)) return { ok: false, kind: "rule", message: pick(rule.message, lang) };
   }
   return { ok: true };
-}
-
-// Значения из «Дано» так, как их пишут в коде: строки в кавычках, массивы и объекты
-export function formatValue(value: unknown): string {
-  if (typeof value === "string") return JSON.stringify(value);
-  if (Array.isArray(value)) return `[${value.map(formatValue).join(", ")}]`;
-  if (value && typeof value === "object") {
-    const fields = Object.entries(value).map(([key, v]) => `${key}: ${formatValue(v)}`);
-    return fields.length ? `{ ${fields.join(", ")} }` : "{}";
-  }
-  return String(value);
 }

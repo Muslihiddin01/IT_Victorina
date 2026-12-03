@@ -6,7 +6,7 @@ import { findBracketProblem } from "./syntax";
 
 export type ErrInfo = { name: string; message: string; line: number | null };
 
-type Explain = (m: RegExpMatchArray, inputs: string[]) => L;
+type Explain = (m: RegExpMatchArray) => L;
 
 const RULES: [RegExp, Explain][] = [
   [
@@ -21,17 +21,12 @@ const RULES: [RegExp, Explain][] = [
   ],
   [
     /^(?:Identifier '(.+)' has already been declared|redeclaration of (?:let|const|var|formal parameter) (\S+)|Cannot declare a (?:let|const) variable twice: '(.+)'\.?)$/,
-    (m, inputs) => {
+    (m) => {
       const name = m[1] ?? m[2] ?? m[3];
-      return inputs.includes(name)
-        ? {
-            ru: `Переменная \`${name}\` уже дана сайтом (смотри «Дано»). Не создавай её через \`let\`, просто используй.`,
-            tj: `Тағйирёбандаи \`${name}\`-ро сайт аллакай додааст («Дода шудааст»-ро бин). Онро бо \`let\` насоз, танҳо истифода бар.`,
-          }
-        : {
-            ru: `Переменная \`${name}\` уже создана. Второй раз \`let\` не нужен — пиши просто \`${name} = ...\``,
-            tj: `Тағйирёбандаи \`${name}\` аллакай сохта шудааст. Бори дуюм \`let\` лозим нест — танҳо \`${name} = ...\` навис.`,
-          };
+      return {
+        ru: `Переменная \`${name}\` уже создана. Второй раз \`let\` не нужен — пиши просто \`${name} = ...\``,
+        tj: `Тағйирёбандаи \`${name}\` аллакай сохта шудааст. Бори дуюм \`let\` лозим нест — танҳо \`${name} = ...\` навис.`,
+      };
     },
   ],
   [
@@ -152,14 +147,14 @@ const RULES: [RegExp, Explain][] = [
   [
     /^prompt\(\) is not available here$/,
     () => ({
-      ru: "`prompt` здесь не работает: данные уже лежат в переменных из «Дано».",
-      tj: "`prompt` дар ин ҷо кор намекунад: маълумот аллакай дар тағйирёбандаҳои «Дода шудааст» ҳаст.",
+      ru: "`prompt` здесь не работает: создай переменную со значением сам, например `let n = 5;`",
+      tj: "`prompt` дар ин ҷо кор намекунад: тағйирёбандаро бо қимат худат соз, масалан `let n = 5;`",
     }),
   ],
 ];
 
 // Объяснение ошибки. Для ошибки в написании, если нашлась незакрытая скобка или кавычка, — где она.
-export function explainError(error: ErrInfo, code: string, inputs: string[], lang: Lang) {
+export function explainError(error: ErrInfo, code: string, lang: Lang) {
   if (error.name === "Overflow") {
     return {
       text:
@@ -175,7 +170,7 @@ export function explainError(error: ErrInfo, code: string, inputs: string[], lan
   for (const [pattern, explain] of RULES) {
     const match = message.match(pattern);
     if (match) {
-      text = explain(match, inputs)[lang];
+      text = explain(match)[lang];
       break;
     }
   }

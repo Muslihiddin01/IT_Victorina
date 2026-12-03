@@ -187,7 +187,7 @@ function Example({ code: original }: { code: string }) {
 
   async function run() {
     setBusy(true);
-    setReply(await runCode(runRequest(null, code)));
+    setReply(await runCode(runRequest(code)));
     setBusy(false);
   }
 
@@ -199,7 +199,7 @@ function Example({ code: original }: { code: string }) {
         onSubmit={run}
         label={t.jsEditor}
         minLines={1}
-        errorLine={errorLineOf(reply, code, [])}
+        errorLine={errorLineOf(reply, code)}
       />
       <div className="flex flex-wrap items-center gap-2">
         <button className="btn btn-sm btn-primary" disabled={busy} onClick={run}>
@@ -217,7 +217,7 @@ function Example({ code: original }: { code: string }) {
           </button>
         )}
       </div>
-      {reply && <OutputPanel reply={reply} code={code} inputs={[]} />}
+      {reply && <OutputPanel reply={reply} code={code} />}
     </div>
   );
 }

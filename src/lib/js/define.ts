@@ -12,10 +12,14 @@ export type Task = {
   id: string; // постоянный: по нему хранится, что ученик решил
   title: L;
   text: L; // `код` в обратных кавычках, строки с «- » — список, пустая строка — новый абзац
-  starter?: string | L; // с чего начинается редактор
-  solution: string; // эталон: его вывод и есть правильный ответ
-  inputs?: string[]; // переменные, которые даёт сайт (ученик их не создаёт)
-  cases?: unknown[][]; // их значения; первый набор — пример, остальные проверяются при «Проверить»
+  // Эталон — без переменных из vars (их сайт добавляет сам): его вывод и есть правильный ответ
+  solution: string;
+  // Переменные, которые ученик создаёт сам в начале кода (`let n = 5;`). Ничего готового сайт не даёт.
+  vars?: string[];
+  // Их значения. Первый набор — из условия: с ним код ученика запускается как есть.
+  // С остальными сайт подставляет значения в переменные ученика и запускает ещё раз — так ответ,
+  // написанный вручную, не пройдёт, а в условиях проверятся все ветки.
+  cases?: unknown[][];
   fn?: string; // задача на функцию: сравниваем, что она возвращает
   calls?: unknown[][]; // с какими аргументами её вызвать
   require?: Rule[]; // что обязательно должно быть в коде (например, цикл)
@@ -35,16 +39,11 @@ export type Topic = {
   tasks: Task[];
 };
 
-// Слова, которые встречаются во многих задачах
-const COMMON: Record<string, L> = {
-  yourCode: { ru: "// твой код", tj: "// коди ту" },
-};
-
 // Текст на нужном языке с подставленными {{словами}}
 export function pick(value: string | L | undefined, lang: Lang, words?: Record<string, L>) {
   if (value === undefined) return "";
   const text = typeof value === "string" ? value : value[lang];
-  return text.replace(/\{\{(\w+)\}\}/g, (all, key: string) => (words?.[key] ?? COMMON[key])?.[lang] ?? all);
+  return text.replace(/\{\{(\w+)\}\}/g, (all, key: string) => words?.[key]?.[lang] ?? all);
 }
 
 // Задача на языке ученика: всё, что нужно странице и проверке
@@ -53,7 +52,6 @@ export function taskIn(task: Task, lang: Lang) {
   return {
     title: pick(task.title, lang, words),
     text: pick(task.text, lang, words),
-    starter: pick(task.starter ?? "", lang, words),
     solution: pick(task.solution, lang, words),
     hint: task.hint ? pick(task.hint, lang, words) : "",
     learn: task.learn ? { text: pick(task.learn.text, lang), code: pick(task.learn.code, lang) } : null,
