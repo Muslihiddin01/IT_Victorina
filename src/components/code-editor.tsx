@@ -9,6 +9,24 @@ const PAIRS: Record<string, string> = { "(": ")", "[": "]", "{": "}" };
 const CLOSERS = new Set([")", "]", "}"]);
 const QUOTES = new Set(['"', "'", "`"]);
 
+// Код только для чтения — с той же подсветкой, что в редакторе (примеры в задачах)
+export function CodeView({ code }: { code: string }) {
+  const tokens = useMemo(() => tokenize(code), [code]);
+  return (
+    <pre className="code-font overflow-x-auto rounded-xl bg-[#14213d] px-4 py-3 text-[#e8edf8]">
+      {tokens.map((token, i) =>
+        token.kind === "space" || token.kind === "name" ? (
+          token.text
+        ) : (
+          <span key={i} className={`tok-${token.kind}`}>
+            {token.text}
+          </span>
+        ),
+      )}
+    </pre>
+  );
+}
+
 // Редактор кода. Настоящее поле ввода (textarea) прозрачное и лежит поверх подсвеченного текста:
 // так работают выделение, отмена (Ctrl+Z), вставка и клавиатура телефона.
 // Помогает как VS Code: Tab — отступ, Enter сохраняет отступ, скобки и кавычки закрываются сами.

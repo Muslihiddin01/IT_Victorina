@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 
-import { CodeEditor } from "@/components/code-editor";
+import { CodeEditor, CodeView } from "@/components/code-editor";
 import { Inline, RichText } from "@/components/rich-text";
 import { Spinner } from "@/components/ui";
 import { api } from "@/lib/client";
@@ -158,6 +158,7 @@ export function TaskView({
         {solved.has(task.id) && <span className="text-green-edge"> · ✓</span>}
       </p>
       <h1 className="mt-1 font-display text-[26px] font-bold leading-tight">{view.title}</h1>
+      {view.learn && <LearnBox text={view.learn.text} code={view.learn.code} />}
       <RichText text={view.text} className="mt-3 text-[17px]" />
 
       <ExampleBox task={task} example={example} />
@@ -230,6 +231,39 @@ export function TaskView({
         )}
       </div>
     </section>
+  );
+}
+
+// «Новое»: что появляется в этой задаче, коротко и на примере с другими значениями.
+// Что выведет пример, считает сам сайт — так вывод всегда совпадает с кодом.
+function LearnBox({ text, code }: { text: string; code: string }) {
+  const { t } = useLang();
+  const [output, setOutput] = useState<string[] | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    runCode(runRequest(null, code)).then((reply) => {
+      if (alive) setOutput(reply.cases?.[0] ? outputLines(reply.cases[0].logs, "text") : []);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [code]);
+
+  return (
+    <div className="mt-4 rounded-2xl bg-sun-soft px-4 py-3">
+      <p className="text-xs font-bold uppercase tracking-wider text-[#7a4f00]">💡 {t.jsLearn}</p>
+      <RichText text={text} className="mt-1 text-[16px]" />
+      <div className="mt-3">
+        <CodeView code={code} />
+      </div>
+      {output && output.length > 0 && (
+        <div className="mt-2 flex gap-2 text-[15px]">
+          <span className="flex-none font-semibold text-[#7a4f00]">{t.jsLearnPrints}</span>
+          <pre className="code-font min-w-0 whitespace-pre-wrap break-words">{output.join("\n")}</pre>
+        </div>
+      )}
+    </div>
   );
 }
 

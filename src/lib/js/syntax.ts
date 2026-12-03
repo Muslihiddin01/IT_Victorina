@@ -83,10 +83,23 @@ export function tokenize(code: string): Token[] {
   return tokens;
 }
 
-// Код без комментариев (строки на месте — переводы строк сохраняются)
-export function stripComments(code: string) {
-  return tokenize(code)
-    .map((token) => (token.kind === "comment" ? token.text.replace(/[^\n]/g, " ") : token.text))
+const isPunct = (token: Token | undefined, text: string) => token?.kind === "punct" && token.text === text;
+
+// Код для проверки требований к решению («выведи через console.log(name)»): без комментариев и без пробелов
+// перед скобкой и вокруг точки. Для JavaScript `console.log ()` и `student . name` — то же самое,
+// что `console.log()` и `student.name`, поэтому и проверка не должна их различать.
+export function codeForRules(code: string) {
+  // Комментарий превращается в пробелы: «// for» в комментарии не считается циклом, а слова вокруг не склеиваются
+  const tokens = tokenize(code).map((token): Token =>
+    token.kind === "comment" ? { ...token, kind: "space", text: token.text.replace(/[^\n]/g, " ") } : token,
+  );
+  return tokens
+    .map((token, i) => {
+      if (token.kind !== "space") return token.text;
+      const next = tokens[i + 1];
+      if (isPunct(next, "(") || isPunct(next, ".") || isPunct(tokens[i - 1], ".")) return "";
+      return token.text;
+    })
     .join("");
 }
 

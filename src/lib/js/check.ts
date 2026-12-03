@@ -3,7 +3,7 @@
 
 import { pick, type Lang, type Task } from "./define";
 import type { ErrInfo } from "./errors";
-import { stripComments } from "./syntax";
+import { codeForRules } from "./syntax";
 
 export type Line = { text: string; canon: string };
 export type CaseRun = { logs: Line[]; error: ErrInfo | null };
@@ -91,7 +91,7 @@ export function judge(task: Task, lang: Lang, code: string, expected: Reply, act
   }
 
   // Ответ верный — осталось проверить, решено ли так, как просили
-  const clean = stripComments(code);
+  const clean = codeForRules(code);
   for (const rule of task.forbid ?? []) {
     if (rule.pattern.test(clean)) return { ok: false, kind: "rule", message: pick(rule.message, lang) };
   }

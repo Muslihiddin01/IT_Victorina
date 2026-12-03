@@ -22,6 +22,9 @@ export type Task = {
   forbid?: Rule[]; // чего быть не должно (например, Math.max)
   words?: Record<string, L>; // {{слово}} в тексте, коде и решении — на языке ученика
   hint?: L;
+  // Что нового в этой задаче: 1–2 предложения и маленький пример — с другими значениями, не сам ответ.
+  // Показывается над условием; что выведет пример, сайт считает сам, запуская его.
+  learn?: { text: L; code: string | L };
 };
 
 export type Topic = {
@@ -53,6 +56,7 @@ export function taskIn(task: Task, lang: Lang) {
     starter: pick(task.starter ?? "", lang, words),
     solution: pick(task.solution, lang, words),
     hint: task.hint ? pick(task.hint, lang, words) : "",
+    learn: task.learn ? { text: pick(task.learn.text, lang), code: pick(task.learn.code, lang) } : null,
   };
 }
 
