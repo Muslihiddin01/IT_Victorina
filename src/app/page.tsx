@@ -14,6 +14,7 @@ export default function Home() {
       .then(({ user }) => {
         if (!user) window.location.replace("/login");
         else if (user.role === "admin") window.location.replace("/admin");
+        else if (user.role === "guest") window.location.replace("/practice");
         else window.location.replace(unfinishedTest(user.id) ? "/test" : "/join");
       })
       .catch(() => window.location.replace("/test"));

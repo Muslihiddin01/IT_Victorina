@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { startTransition, useCallback, useEffect, useState, type FormEvent } from "react";
 
@@ -17,7 +18,22 @@ export default function JoinPage() {
     if (admin) window.location.replace("/admin"); // у учителя своя панель
   }, [admin]);
   if (!me || admin) return <PageLoader />;
+  if (me.role === "guest") return <GuestNoRooms />;
   return <JoinForm me={me} />;
+}
+
+// Гость в комнаты учителя не входит: тесты — только для учеников с логином
+function GuestNoRooms() {
+  const { t } = useLang();
+  return (
+    <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-8">
+      <h1 className="font-display text-[28px] font-bold leading-tight">{t.roomCode}</h1>
+      <p className="mt-3 text-lg leading-relaxed">{t.guestNoRooms}</p>
+      <Link href="/practice" className="btn btn-primary mt-6 w-full text-lg">
+        {t.navPractice} →
+      </Link>
+    </div>
+  );
 }
 
 function JoinForm({ me }: { me: Me }) {

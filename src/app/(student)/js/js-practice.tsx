@@ -55,7 +55,7 @@ export function JsPractice() {
 
   return (
     <>
-      {me.role !== "student" && (
+      {me.role === "admin" && (
         <p className="mt-4 rounded-2xl bg-sun-soft px-4 py-3 text-[15px] font-semibold text-[#7a4f00]">{t.jsTeacherNote}</p>
       )}
       {error && (

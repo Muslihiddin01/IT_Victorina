@@ -10,6 +10,8 @@ import type { Me } from "@/lib/types";
 
 function goHome(user: Me) {
   if (user.role === "admin") window.location.assign("/admin");
+  // Гостю в комнаты нельзя — сразу к тренировкам
+  else if (user.role === "guest") window.location.assign("/practice");
   // Пришёл по QR-коду — сразу в комнату
   else if (hasPendingCode()) window.location.assign("/join");
   else window.location.assign(unfinishedTest(user.id) ? "/test" : "/join");
@@ -19,31 +21,38 @@ export default function LoginPage() {
   const [login, setLogin] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"login" | "guest" | null>(null);
   const [adminReady, setAdminReady] = useState(true);
   const { t, err } = useLang();
 
-  // Уже вошёл — сразу дальше
+  // Уже вошёл — сразу дальше. Гость остаётся здесь: он пришёл, чтобы войти с логином.
   useEffect(() => {
     api<{ user: Me | null; adminReady: boolean }>("/api/me")
       .then(({ user, adminReady }) => {
         setAdminReady(adminReady);
-        if (user) goHome(user);
+        if (user && user.role !== "guest") goHome(user);
       })
       .catch(() => {});
   }, []);
 
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    setBusy(true);
+  async function enter(kind: "login" | "guest") {
+    setBusy(kind);
     setError("");
     try {
-      const { user } = await api<{ user: Me }>("/api/auth/login", { method: "POST", body: { login, password } });
+      const { user } =
+        kind === "guest"
+          ? await api<{ user: Me }>("/api/auth/guest", { method: "POST" })
+          : await api<{ user: Me }>("/api/auth/login", { method: "POST", body: { login, password } });
       goHome(user);
     } catch (e) {
       setError(e instanceof Error ? e.message : RU_TEXT.signInFailed);
-      setBusy(false);
+      setBusy(null);
     }
+  }
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    enter("login");
   }
 
   return (
@@ -91,11 +100,24 @@ export default function LoginPage() {
             />
           </div>
           <ErrorText>{err(error)}</ErrorText>
-          <button className="btn btn-primary w-full text-lg" disabled={busy}>
-            {busy ? <Spinner /> : null}
+          <button className="btn btn-primary w-full text-lg" disabled={busy !== null}>
+            {busy === "login" ? <Spinner /> : null}
             {t.signIn}
           </button>
         </form>
+
+        {/* Без логина: посмотреть сайт и потренироваться, ничего не сохраняется */}
+        <div className="mt-6 text-center">
+          <button
+            className="btn w-full border-2 border-white/40 bg-transparent text-lg text-white hover:bg-white/10"
+            disabled={busy !== null}
+            onClick={() => enter("guest")}
+          >
+            {busy === "guest" ? <Spinner /> : null}
+            {t.guestEnter}
+          </button>
+          <p className="mt-2 text-[15px] leading-snug text-white/75">{t.guestEnterHint}</p>
+        </div>
 
         {!adminReady && (
           <p className="mt-6 rounded-xl bg-white/10 px-4 py-3 text-[15px] text-white">

@@ -17,11 +17,12 @@ export function Typing() {
   const roomId = useSearchParams().get("room");
   if (!me) return <PageLoader />;
   // key — чтобы другая комната (или тренировка) начиналась с чистого листа
-  return roomId ? <RoomTyping key={roomId} roomId={roomId} /> : <PracticeTyping />;
+  return roomId ? <RoomTyping key={roomId} roomId={roomId} /> : <PracticeTyping guest={me.role === "guest"} />;
 }
 
-// Тренировка: сколько угодно попыток, каждая сохраняется — лучший результат учитель видит в журнале
-function PracticeTyping() {
+// Тренировка: сколько угодно попыток, каждая сохраняется — лучший результат учитель видит в журнале.
+// У гостя ничего не уходит на сервер: скорость считается здесь же, рекорд живёт до обновления страницы.
+function PracticeTyping({ guest }: { guest: boolean }) {
   const { t, err } = useLang();
   const [seconds, setSeconds] = useState<TypingSeconds>(30);
   const [round, setRound] = useState(0);
@@ -73,10 +74,11 @@ function PracticeTyping() {
   const finish = useCallback(
     (next: TypingResult) => {
       setResult(next);
-      send(next);
+      if (guest) setInfo((current) => current && { ...current, best: Math.max(current.best ?? 0, next.wpm) });
+      else send(next);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [seed, seconds],
+    [seed, seconds, guest],
   );
 
   const passed = info !== null && info.best !== null && info.best >= info.goal;

@@ -25,21 +25,29 @@ import type { Me } from "@/lib/types";
 
 import { ErrorMessage, errorLineOf, OutputPanel, solvedIn, TaskChips, type Go } from "./parts";
 
-// Черновик хранится в браузере у каждого ученика отдельно: обновление страницы код не стирает
-function draftKey(userId: string, taskId: string) {
-  return `quiz:js:${userId}:${taskId}`;
-}
-function readDraft(key: string) {
+// Черновик хранится в браузере у каждого ученика отдельно: обновление страницы код не стирает.
+// У гостя — только пока открыта вкладка: прогресс гостя не сохраняется, а за компьютер потом сядет другой.
+type Draft = { store: Storage | null; key: string };
+function draftOf(me: Me, taskId: string): Draft {
+  let store: Storage | null = null;
   try {
-    return localStorage.getItem(key);
+    store = me.role === "guest" ? window.sessionStorage : window.localStorage;
+  } catch {
+    store = null; // приватный режим — черновик просто не сохранится
+  }
+  return { store, key: `quiz:js:${me.id}:${taskId}` };
+}
+function readDraft({ store, key }: Draft) {
+  try {
+    return store?.getItem(key) ?? null;
   } catch {
     return null;
   }
 }
-function writeDraft(key: string, code: string | null) {
+function writeDraft({ store, key }: Draft, code: string | null) {
   try {
-    if (code === null) localStorage.removeItem(key);
-    else localStorage.setItem(key, code);
+    if (code === null) store?.removeItem(key);
+    else store?.setItem(key, code);
   } catch {
     // приватный режим — черновик просто не сохранится
   }
@@ -63,10 +71,10 @@ export function TaskView({
   const { lang, t } = useLang();
   const task = topic.tasks[number - 1];
   const view = useMemo(() => taskIn(task, lang), [task, lang]);
-  const key = draftKey(me.id, task.id);
+  const draft = useMemo(() => draftOf(me, task.id), [me, task.id]);
 
   // Готового кода нет: ученик пишет всё сам, с пустого редактора
-  const [code, setCode] = useState(() => readDraft(key) ?? solved.get(task.id) ?? "");
+  const [code, setCode] = useState(() => readDraft(draft) ?? solved.get(task.id) ?? "");
   const [reply, setReply] = useState<Reply | null>(null); // что вывел код на примере
   const [verdict, setVerdict] = useState<Verdict | null>(null);
   const [busy, setBusy] = useState<"run" | "check" | null>(null);
@@ -83,7 +91,7 @@ export function TaskView({
 
   function change(next: string) {
     setCode(next);
-    writeDraft(key, next);
+    writeDraft(draft, next);
   }
 
   async function run() {
@@ -127,7 +135,7 @@ export function TaskView({
   function reset() {
     if (code.trim() && !window.confirm(t.jsResetConfirm)) return;
     setCode("");
-    writeDraft(key, null);
+    writeDraft(draft, null);
     setReply(null);
     setVerdict(null);
   }

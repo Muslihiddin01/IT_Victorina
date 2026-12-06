@@ -11,10 +11,12 @@ async function me(db: Awaited<ReturnType<typeof getDb>>, userId: string): Promis
   return { best, goal };
 }
 
-// GET /api/typing — рекорд ученика (тренировка и тесты учителя) и норма
+// GET /api/typing — рекорд ученика (тренировка и тесты учителя) и норма. У гостя рекорда в базе нет.
 export const GET = route(async (req) => {
   const user = await requireUser(req);
-  return json(await me(await getDb(), user.id));
+  const db = await getDb();
+  if (user.role === "guest") return json({ best: null, goal: await goalAt(db, null) } satisfies TypingMe);
+  return json(await me(db, user.id));
 });
 
 // POST /api/typing { seed, seconds, typed, current } — попытка в тренировке.

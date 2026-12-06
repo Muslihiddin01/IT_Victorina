@@ -5,7 +5,8 @@ import type { Grades } from "./grades";
 // Адрес картинки вопроса
 export const imageUrl = (id: string) => `/api/images/${id}`;
 
-export type Role = "admin" | "student";
+// guest — зашёл без логина: в базе его нет, ничего не сохраняется, в комнаты входить нельзя
+export type Role = "admin" | "student" | "guest";
 
 export type Me = {
   id: string;
@@ -13,6 +14,8 @@ export type Me = {
   login: string;
   role: Role;
 };
+
+export const GUEST: Me = { id: "guest", name: "Гость", login: "", role: "guest" };
 
 export type Topic = {
   id: number;

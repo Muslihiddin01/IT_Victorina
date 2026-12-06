@@ -45,6 +45,8 @@ export function MyJournalPage() {
     <div className="mt-6">
       <ErrorText>{err(error)}</ErrorText>
     </div>
+  ) : me.role === "guest" ? (
+    <p className="mt-6 rounded-2xl bg-sun-soft px-4 py-3 text-[15px] font-semibold text-[#7a4f00]">{t.guestNoJournal}</p>
   ) : me.role !== "student" ? (
     <div className="mt-6 rounded-2xl bg-sun-soft px-4 py-3 text-[15px] font-semibold text-[#7a4f00]">
       <p>{t.journalTeacherNote}</p>

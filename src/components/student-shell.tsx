@@ -22,7 +22,7 @@ export function useMe() {
 // Рамка живёт в layout, поэтому при переходе по меню шапка не загружается заново — меняется только содержимое.
 // Во время самого теста (/test) её нет: там ничего не должно отвлекать.
 export function StudentShell({ children }: { children: ReactNode }) {
-  const { err } = useLang();
+  const { t, err } = useLang();
   const [me, setMe] = useState<Me | null>(null);
   const [error, setError] = useState("");
 
@@ -46,6 +46,14 @@ export function StudentShell({ children }: { children: ReactNode }) {
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-4 pb-12 pt-4 sm:px-6">
       <StudentHeader />
+      {me?.role === "guest" && (
+        <p className="mt-3 rounded-2xl bg-sun-soft px-4 py-2.5 text-[15px] leading-snug text-[#7a4f00]">
+          {t.guestBanner}{" "}
+          <button className="font-semibold text-cobalt underline-offset-2 hover:underline" onClick={logout}>
+            {t.guestSignIn} →
+          </button>
+        </p>
+      )}
       <main className="flex flex-1 flex-col">
         {error ? (
           <div className="mt-6">
@@ -59,16 +67,16 @@ export function StudentShell({ children }: { children: ReactNode }) {
   );
 }
 
+async function logout() {
+  // На общем компьютере следующий ученик не должен попасть в чужой тест.
+  // Сами ответы остаются на устройстве и найдутся, когда этот ученик войдёт снова.
+  clearCurrent();
+  await api("/api/auth/logout", { method: "POST" }).catch(() => {});
+  window.location.assign("/login");
+}
+
 function StudentHeader() {
   const { t } = useLang();
-
-  async function logout() {
-    // На общем компьютере следующий ученик не должен попасть в чужой тест.
-    // Сами ответы остаются на устройстве и найдутся, когда этот ученик войдёт снова.
-    clearCurrent();
-    await api("/api/auth/logout", { method: "POST" }).catch(() => {});
-    window.location.assign("/login");
-  }
 
   return (
     <header className="space-y-3">
