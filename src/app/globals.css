@@ -503,3 +503,73 @@ textarea.code-area::placeholder {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* В слое components — чтобы классы Tailwind (hidden, lg:grid) оставались сильнее */
+@layer components {
+  /* Страница входа: мягкий свет сверху, точечная сетка и клавиши-призраки, которые медленно плавают на фоне */
+  .login-bg {
+    background:
+      radial-gradient(70rem 40rem at 12% -12%, rgb(255 255 255 / 0.2), transparent 60%),
+      radial-gradient(60rem 36rem at 105% 115%, rgb(12 26 120 / 0.55), transparent 60%),
+      var(--color-cobalt);
+  }
+  .login-dots {
+    background-image: radial-gradient(rgb(255 255 255 / 0.14) 1px, transparent 1.3px);
+    background-size: 24px 24px;
+    mask-image: radial-gradient(ellipse 85% 65% at 25% 0%, #000 15%, transparent 75%);
+  }
+  .login-ghost {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    width: 1.8em;
+    height: 1.8em;
+    border-radius: 0.28em;
+    border: 1px solid rgb(255 255 255 / 0.14);
+    background: rgb(255 255 255 / 0.07);
+    box-shadow: 0 0.09em 0 rgb(10 24 110 / 0.35);
+    color: rgb(255 255 255 / 0.38);
+    font-family: var(--font-display);
+    font-weight: 700;
+    line-height: 1;
+    animation: login-float 7s ease-in-out infinite;
+  }
+  @keyframes login-float {
+    50% {
+      transform: translateY(-10px);
+    }
+  }
+  /* Клавиша Enter — жёлтая, как «нажми и входи» */
+  .login-enter {
+    background: var(--color-sun);
+    color: #6b4500;
+    box-shadow: 0 0.09em 0 #d9980a;
+  }
+  /* Один раз при открытии: «I», «T» и Enter нажимаются по очереди, как в анимации загрузки */
+  .login-press {
+    animation: login-press 0.42s cubic-bezier(0.3, 0.7, 0.4, 1) 0.25s;
+  }
+  @keyframes login-press {
+    45% {
+      transform: translateY(0.09em);
+      box-shadow: 0 0 0 transparent;
+    }
+  }
+  /* Форма и кнопка гостя мягко поднимаются при открытии */
+  .login-rise {
+    animation: login-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  @keyframes login-rise {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .login-ghost,
+    .login-press,
+    .login-rise {
+      animation: none;
+    }
+  }
+}

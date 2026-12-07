@@ -101,3 +101,40 @@ export function UsersIcon({ className = "size-5" }: Props) {
     </svg>
   );
 }
+
+// Клавиша Enter: стрелка вниз и влево
+export function EnterIcon({ className = "size-5" }: Props) {
+  return (
+    <svg {...base} strokeWidth={2.5} className={className}>
+      <path d="M19 5v6a3 3 0 0 1-3 3H6" />
+      <path d="M10 9.5 5.5 14l4.5 4.5" />
+    </svg>
+  );
+}
+
+export function PlayIcon({ className = "size-5" }: Props) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M8 5.8v12.4a1 1 0 0 0 1.5.86l10.1-6.2a1 1 0 0 0 0-1.72L9.5 4.94A1 1 0 0 0 8 5.8z" fill="currentColor" />
+    </svg>
+  );
+}
+
+export function ArrowRightIcon({ className = "size-5" }: Props) {
+  return (
+    <svg {...base} strokeWidth={2.5} className={className}>
+      <path d="M5 12h14" />
+      <path d="m13 6 6 6-6 6" />
+    </svg>
+  );
+}
+
+export function InfoIcon({ className = "size-5" }: Props) {
+  return (
+    <svg {...base} className={className}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 11v5" />
+      <circle cx="12" cy="7.8" r="0.6" fill="currentColor" />
+    </svg>
+  );
+}
