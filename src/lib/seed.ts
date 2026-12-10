@@ -4,7 +4,8 @@ import type { Db } from "./db";
 import { hashPassword, verifyPassword } from "./password";
 import { SEED_FIXES_V2 } from "./seed-fixes";
 import { SEED_TJ } from "./seed-tj";
-import { COURSE } from "./course";
+import { COURSE, COURSE_EXAM, IDE_QUESTION, type CourseTopic } from "./course";
+import type { WebQuestion } from "./seed-web";
 import { WEB_TOPICS } from "./seed-web";
 
 // Первые вопросы по урокам 1–7 и основам HTML/CSS/JS.
@@ -644,22 +645,41 @@ const MIGRATIONS: [name: string, run: (db: Db) => Promise<void>][] = [
     async (db) => {
       await db.query("DELETE FROM questions");
       await db.query("DELETE FROM topics");
-      for (const [index, topic] of COURSE.entries()) {
-        const [row] = await db.query<{ id: number }>(
-          "INSERT INTO topics (title, title_tj, position, month) VALUES ($1, $2, $3::int, $4::int) RETURNING id",
-          [topic.title, topic.titleTj, index + 1, topic.month],
-        );
-        for (const [text, options, explanation, textTj, optionsTj, explanationTj] of topic.questions) {
-          await db.query(
-            `INSERT INTO questions (topic_id, text, options, correct, explanation, text_tj, options_tj, explanation_tj)
-             VALUES ($1::int, $2, $3::text::jsonb, 0, $4, $5, $6::text::jsonb, $7)`,
-            [row.id, text, JSON.stringify(options), explanation, textTj, JSON.stringify(optionsTj), explanationTj],
-          );
-        }
+      for (const [index, topic] of COURSE.entries()) await addCourseTopic(db, topic, index + 1);
+    },
+  ],
+  [
+    "2026-12-course-exam",
+    // Темы из экзаменов 1-го и 2-го месяца: добавляем к курсу, старые темы не трогаем.
+    // Тему с таким же названием, если учитель уже создал её сам, не дублируем.
+    async (db) => {
+      const [{ max }] = await db.query<{ max: number }>("SELECT coalesce(max(position), 0)::int AS max FROM topics");
+      for (const [index, topic] of COURSE_EXAM.entries()) {
+        const exists = await db.query("SELECT 1 FROM topics WHERE title = $1", [topic.title]);
+        if (exists.length === 0) await addCourseTopic(db, topic, max + index + 1);
       }
+      const [tools] = await db.query<{ id: number }>("SELECT id FROM topics WHERE title = 'Инструменты разработчика'");
+      if (tools) await addCourseQuestion(db, tools.id, IDE_QUESTION);
     },
   ],
 ];
+
+async function addCourseTopic(db: Db, topic: CourseTopic, position: number) {
+  const [row] = await db.query<{ id: number }>(
+    "INSERT INTO topics (title, title_tj, position, month) VALUES ($1, $2, $3::int, $4::int) RETURNING id",
+    [topic.title, topic.titleTj, position, topic.month],
+  );
+  for (const question of topic.questions) await addCourseQuestion(db, row.id, question);
+}
+
+async function addCourseQuestion(db: Db, topicId: number, question: WebQuestion) {
+  const [text, options, explanation, textTj, optionsTj, explanationTj] = question;
+  await db.query(
+    `INSERT INTO questions (topic_id, text, options, correct, explanation, text_tj, options_tj, explanation_tj)
+     VALUES ($1::int, $2, $3::text::jsonb, 0, $4, $5, $6::text::jsonb, $7)`,
+    [topicId, text, JSON.stringify(options), explanation, textTj, JSON.stringify(optionsTj), explanationTj],
+  );
+}
 
 export async function applyMigrations(db: Db) {
   const done = new Set(

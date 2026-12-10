@@ -4,7 +4,11 @@
 
 import type { WebQuestion } from "../seed-web";
 import { MONTH_1 } from "./month1";
+import { IDE_QUESTION, MONTH_1_EXAM } from "./month1-exam";
 import { MONTH_2 } from "./month2";
+import { MONTH_2_EXAM } from "./month2-exam";
+
+export { IDE_QUESTION };
 
 export type CourseTopic = {
   month: 1 | 2 | 3;
@@ -14,4 +18,8 @@ export type CourseTopic = {
   questions: WebQuestion[];
 };
 
+// Первая версия курса (миграция 2026-12-course-v1). Не менять: она уже применена.
 export const COURSE: CourseTopic[] = [...MONTH_1, ...MONTH_2];
+
+// Темы из экзаменов 1-го и 2-го месяца (миграция 2026-12-course-exam)
+export const COURSE_EXAM: CourseTopic[] = [...MONTH_1_EXAM, ...MONTH_2_EXAM];
