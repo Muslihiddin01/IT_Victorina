@@ -2,6 +2,7 @@ import { requireUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { cleanHomework, getHomework, mapSubmission, SUBMISSION_COLUMNS } from "@/lib/homework";
 import { json, readJson, route } from "@/lib/http";
+import { listPenalties } from "@/lib/penalty";
 import type { HomeworkDetail } from "@/lib/types";
 
 // GET /api/admin/homework/:id — задание и каждый ученик группы: сдал или нет, что прислал.
@@ -30,6 +31,7 @@ export const GET = route(async (req, { id }) => {
       login: row.login,
       submission: mapSubmission(row, homework.dueAt),
     })),
+    penalties: await listPenalties(db, homework.id),
   };
   return json(detail);
 });

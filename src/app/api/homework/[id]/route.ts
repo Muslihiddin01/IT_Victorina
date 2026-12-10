@@ -1,6 +1,16 @@
 import { requireUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
-import { checkZip, cleanFileName, cleanGithubUrl, cleanSiteUrl, getHomework, MAX_ZIP_BYTES } from "@/lib/homework";
+import {
+  checkGithubRepo,
+  checkSite,
+  checkZip,
+  cleanFileName,
+  cleanGithubUrl,
+  cleanSiteUrl,
+  getHomework,
+  MAX_ZIP_BYTES,
+} from "@/lib/homework";
+import { markPenaltyHomework } from "@/lib/penalty";
 import { HttpError, json, route } from "@/lib/http";
 
 // POST /api/homework/:id — сдать задание (multipart/form-data): zip — файл, github, site — ссылки.
@@ -49,6 +59,8 @@ export const POST = route(async (req, { id }) => {
   }
   const githubUrl = homework.needs.github ? cleanGithubUrl(form.get("github")) : null;
   const siteUrl = homework.needs.site ? cleanSiteUrl(form.get("site")) : null;
+  // Открываем ссылки по-настоящему: проект должен быть публичным, сайт — открываться
+  await Promise.all([githubUrl && checkGithubRepo(githubUrl), siteUrl && checkSite(siteUrl)]);
 
   await db.tx(async (tx) => {
     await tx.query(
@@ -70,5 +82,7 @@ export const POST = route(async (req, { id }) => {
       );
     }
   });
+  // Сдал во время отработки — домашняя часть отработки засчитана
+  await markPenaltyHomework(db, homework.id, user.id);
   return json({ ok: true });
 });

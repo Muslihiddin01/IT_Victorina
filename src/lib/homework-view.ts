@@ -4,12 +4,12 @@ import { useEffect, useState } from "react";
 
 // Текущее время для «срок прошёл / меньше суток». Раз в полминуты обновляется — страница не залипает
 // на «не сдано», если ученик держит её открытой, пока срок истекает.
-export function useNow() {
+export function useNow(intervalMs = 30_000) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 30_000);
+    const timer = setInterval(() => setNow(Date.now()), intervalMs);
     return () => clearInterval(timer);
-  }, []);
+  }, [intervalMs]);
   return now;
 }
 

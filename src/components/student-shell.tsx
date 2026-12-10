@@ -26,14 +26,18 @@ export function StudentShell({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<Me | null>(null);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(0);
+  const [penaltyId, setPenaltyId] = useState<number | null>(null);
   const pathname = usePathname();
 
   // Сколько домашних заданий ещё не сдано — число на вкладке «Домашка».
   // Пересчитываем при каждом переходе: ученик сдал задание — число сразу уменьшилось.
   useEffect(() => {
     if (me?.role !== "student") return;
-    api<{ homeworks: MyHomework[] }>("/api/homework")
-      .then(({ homeworks }) => setPending(homeworks.filter((hw) => !hw.submission).length))
+    api<{ homeworks: MyHomework[]; penaltyId: number | null }>("/api/homework")
+      .then(({ homeworks, penaltyId }) => {
+        setPending(homeworks.filter((hw) => !hw.submission).length);
+        setPenaltyId(penaltyId);
+      })
       .catch(() => {});
   }, [me, pathname]);
 
@@ -64,6 +68,16 @@ export function StudentShell({ children }: { children: ReactNode }) {
             {t.guestSignIn} →
           </button>
         </p>
+      )}
+      {/* Идёт отработка — зовём на неё с любой страницы, кроме «Домашки» (там свой вызов) */}
+      {penaltyId !== null && pathname !== "/homework" && (
+        <Link
+          href={`/homework?penalty=${penaltyId}`}
+          className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-red px-4 py-3 text-white shadow-[0_3px_0_var(--color-red-edge)]"
+        >
+          <span className="text-[15px] font-semibold leading-snug">{t.penBanner}</span>
+          <span className="flex-none rounded-lg bg-white px-3 py-1.5 text-sm font-bold text-red">{t.penOpen}</span>
+        </Link>
       )}
       <main className="flex flex-1 flex-col">
         {error ? (

@@ -197,6 +197,30 @@ export const SCHEMA = [
     FOREIGN KEY (homework_id, user_id) REFERENCES homework_submissions (homework_id, user_id) ON DELETE CASCADE
   )`,
 
+  // Отработка: кто не сдал домашку — за 20 минут сдаёт её прямо на уроке, потом тест из 5 вопросов
+  `CREATE TABLE IF NOT EXISTS homework_penalties (
+    id serial PRIMARY KEY,
+    homework_id int NOT NULL REFERENCES homeworks(id) ON DELETE CASCADE,
+    topic_ids jsonb NOT NULL DEFAULT '[]',
+    starts_at timestamptz NOT NULL DEFAULT now(),
+    hw_ends_at timestamptz NOT NULL,
+    ends_at timestamptz NOT NULL,
+    closed_at timestamptz
+  )`,
+  // Ученик в отработке: когда сдал домашку, его 5 вопросов (с ответами — только на сервере), ответы и итог
+  `CREATE TABLE IF NOT EXISTS penalty_students (
+    penalty_id int NOT NULL REFERENCES homework_penalties(id) ON DELETE CASCADE,
+    user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    hw_done_at timestamptz,
+    questions jsonb,
+    answers jsonb NOT NULL DEFAULT '{}',
+    test_started_at timestamptz,
+    finished_at timestamptz,
+    correct int,
+    PRIMARY KEY (penalty_id, user_id)
+  )`,
+  `CREATE INDEX IF NOT EXISTS penalty_students_user ON penalty_students (user_id)`,
+
   // Разовые правки данных (например, обновление первых вопросов). Каждая выполняется один раз.
   `CREATE TABLE IF NOT EXISTS migrations (
     name text PRIMARY KEY,

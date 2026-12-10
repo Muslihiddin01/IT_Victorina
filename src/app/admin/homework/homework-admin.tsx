@@ -9,13 +9,14 @@ import { CheckIcon, ClockIcon, DownloadIcon, TrashIcon } from "@/components/icon
 import { ErrorText, Spinner } from "@/components/ui";
 import { api } from "@/lib/client";
 import { formatDue, formatSize, shortUrl, toLocalInput, useNow } from "@/lib/homework-view";
+import { PenaltySection } from "./penalty-admin";
 import type { Group, Homework, HomeworkDetail, HomeworkListItem, HomeworkNeeds, HomeworkStudent } from "@/lib/types";
 
 // Что сдавать — по порядку обучения: сначала ZIP, потом GitHub, потом ссылка на готовый сайт
 const NEEDS: { key: keyof HomeworkNeeds; label: string; hint: string }[] = [
   { key: "zip", label: "ZIP-архив проекта", hint: "папка проекта, сжатая в .zip (до 4 МБ)" },
-  { key: "github", label: "Ссылка на GitHub", hint: "https://github.com/логин/проект" },
-  { key: "site", label: "Ссылка на сайт", hint: "Vercel, Netlify, GitHub Pages…" },
+  { key: "github", label: "Ссылка на GitHub", hint: "открытый репозиторий: github.com/логин/проект" },
+  { key: "site", label: "Ссылка на сайт", hint: "проект.vercel.app или проект.netlify.app" },
 ];
 const NEED_SHORT: Record<keyof HomeworkNeeds, string> = { zip: "ZIP", github: "GitHub", site: "Сайт" };
 
@@ -444,6 +445,13 @@ function DetailScreen({ id }: { id: string }) {
           <p className="mt-1 leading-relaxed">{missing.map((s) => s.name).join(", ")}</p>
         </section>
       )}
+
+      <PenaltySection
+        homeworkId={homework.id}
+        missing={missing.map((s) => s.name)}
+        penalties={data.penalties}
+        onChange={load}
+      />
 
       {students.length === 0 ? (
         <p className="text-muted">В группе нет учеников.</p>

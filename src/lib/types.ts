@@ -292,4 +292,68 @@ export type MyHomework = Homework & { submission: HomeworkSubmission | null };
 // Учитель: задание в списке и сколько учеников сдали
 export type HomeworkListItem = Homework & { submitted: number; late: number; total: number };
 export type HomeworkStudent = { userId: string; name: string; login: string; submission: HomeworkSubmission | null };
-export type HomeworkDetail = { homework: Homework; groupName: string; students: HomeworkStudent[] };
+export type HomeworkDetail = {
+  homework: Homework;
+  groupName: string;
+  students: HomeworkStudent[];
+  penalties: PenaltyAdmin[];
+};
+
+// ———— Отработка ————
+// homework — 20 минут сдать домашку; ready — можно начинать тест; test — идёт тест; done — всё
+export type PenaltyStage = "homework" | "ready" | "test" | "done";
+
+// Вопрос отработки для ученика — без правильного ответа
+export type PenaltyQuestion = {
+  n: number;
+  topic: string;
+  text: string;
+  options: string[];
+  topicTj: string | null;
+  textTj: string | null;
+  optionsTj: string[] | null;
+  image: string | null;
+};
+
+export type MyPenalty = {
+  id: number;
+  homework: MyHomework;
+  stage: PenaltyStage;
+  hwEndsAt: number;
+  endsAt: number;
+  hwMinutes: number;
+  testMinutes: number;
+  testEndsAt: number | null;
+  hwDoneAt: number | null;
+  questions: PenaltyQuestion[] | null;
+  answers: Record<number, number>;
+  correct: number | null;
+  total: number;
+  hwPoints: number;
+  testPoints: number | null;
+  serverNow: number;
+};
+
+export type PenaltyStudent = {
+  userId: string;
+  name: string;
+  login: string;
+  stage: PenaltyStage;
+  hwDoneAt: number | null;
+  answered: number;
+  correct: number | null;
+  total: number;
+  hwPoints: number;
+  testPoints: number | null;
+};
+
+export type PenaltyAdmin = {
+  id: number;
+  startsAt: number;
+  hwEndsAt: number;
+  endsAt: number;
+  closedAt: number | null;
+  active: boolean;
+  topics: string[];
+  students: PenaltyStudent[];
+};

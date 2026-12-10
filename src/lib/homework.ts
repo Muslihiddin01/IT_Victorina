@@ -106,28 +106,79 @@ function parseUrl(value: string): URL | null {
 }
 
 // https://github.com/логин/проект (можно с /tree/main и т. п.). Просто github.com или профиль — не подойдёт.
+// Первые части адреса GitHub, которые не логин пользователя
+const GITHUB_RESERVED = new Set([
+  "settings", "orgs", "organizations", "explore", "topics", "trending", "marketplace", "notifications",
+  "login", "signup", "new", "features", "pricing", "search", "sponsors", "about", "collections", "codespaces",
+]);
+
+// Ссылка на проект в GitHub: строго https://github.com/логин/проект (лишнее после проекта отрезаем)
 export function cleanGithubUrl(value: unknown): string {
   const url = typeof value === "string" ? parseUrl(value) : null;
   const host = url?.hostname.toLowerCase().replace(/^www\./, "");
-  const parts = url?.pathname.split("/").filter(Boolean) ?? [];
-  if (!url || host !== "github.com" || parts.length < 2) {
+  const [owner, repo] = url?.pathname.split("/").filter(Boolean) ?? [];
+  const name = /^[A-Za-z0-9_.-]+$/;
+  if (!url || host !== "github.com" || !owner || !repo || !name.test(owner) || !name.test(repo) || GITHUB_RESERVED.has(owner.toLowerCase())) {
     throw new HttpError(400, "Ссылка на GitHub должна вести на проект: https://github.com/логин/проект");
   }
-  url.protocol = "https:";
-  url.hostname = "github.com";
-  url.hash = "";
-  return url.toString().replace(/\/$/, "");
+  return `https://github.com/${owner}/${repo.replace(/\.git$/i, "")}`;
 }
 
-// Ссылка на готовый сайт: Vercel, Netlify, GitHub Pages или любой другой адрес, где сайт открывается
+// Ссылка на готовый сайт: только Vercel (*.vercel.app) или Netlify (*.netlify.app)
 export function cleanSiteUrl(value: unknown): string {
   const url = typeof value === "string" ? parseUrl(value) : null;
   if (!url) throw new HttpError(400, "Вставьте ссылку на сайт, например https://мой-проект.vercel.app");
-  const host = url.hostname.toLowerCase().replace(/^www\./, "");
-  if (host === "github.com") {
-    throw new HttpError(400, "Это ссылка на код. Нужна ссылка, по которой открывается сам сайт (Vercel, Netlify, GitHub Pages)");
+  const host = url.hostname.toLowerCase();
+  if (host === "github.com" || host === "www.github.com") {
+    throw new HttpError(400, "Это ссылка на код. Нужна ссылка, по которой открывается сам сайт (Vercel, Netlify)");
   }
+  if (!/^[a-z0-9-]+(\.[a-z0-9-]+)*\.(vercel|netlify)\.app$/.test(host)) {
+    throw new HttpError(400, "Нужна ссылка на сайт в Vercel или Netlify: https://проект.vercel.app или https://проект.netlify.app");
+  }
+  url.protocol = "https:";
+  url.hash = "";
   return url.toString();
+}
+
+// Открывается ли адрес на самом деле. null — не удалось проверить (нет связи): тогда ученика не наказываем.
+async function probe(url: string): Promise<number | null> {
+  try {
+    const response = await fetch(url, {
+      method: "GET",
+      redirect: "follow",
+      signal: AbortSignal.timeout(6000),
+      headers: { "user-agent": "IT-Viktorina homework check" },
+    });
+    response.body?.cancel().catch(() => {});
+    return response.status;
+  } catch {
+    return null;
+  }
+}
+
+// Проект есть в GitHub и открыт для всех — учитель должен его увидеть
+export async function checkGithubRepo(url: string) {
+  const status = await probe(url);
+  if (status === 404) {
+    throw new HttpError(
+      400,
+      "Такого проекта в GitHub нет или он закрытый. Проверьте ссылку и сделайте репозиторий публичным (Public)",
+    );
+  }
+}
+
+// Сайт открывается: несуществующий адрес Vercel/Netlify отвечает 404, закрытый паролем — 401/403
+export async function checkSite(url: string) {
+  const status = await probe(url);
+  if (status === 404 || status === 410) {
+    throw new HttpError(400, "Сайт по этой ссылке не открывается. Откройте её сами и скопируйте адрес, где виден ваш сайт");
+  }
+  if (status === 401 || status === 403) {
+    throw new HttpError(
+      400,
+      "Сайт закрыт паролем. Пришлите основной адрес проекта (Domains в Vercel) или откройте доступ для всех",
+    );
+  }
 }
 
 // ZIP-архив: проверяем настоящие первые байты (PK…), а не только «.zip» в имени
