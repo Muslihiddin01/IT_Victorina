@@ -10,6 +10,7 @@ import { useMe } from "@/components/student-shell";
 import { ErrorText, KeysLoader, PageLoader } from "@/components/ui";
 import { api, ApiError } from "@/lib/client";
 import { localize, RU_TEXT, useLang } from "@/lib/i18n";
+import { byMonth } from "@/lib/months";
 import type { PracticeSet, PracticeTopic } from "@/lib/types";
 
 const LETTERS = ["А", "Б", "В", "Г", "Д", "Е"];
@@ -105,8 +106,11 @@ export function Practice() {
                 </span>
               </button>
 
+              {byMonth(topics).map((group) => (
+              <div key={group.month ?? "none"} className="space-y-2">
+              <h3 className="px-1 pt-2 text-[13px] font-bold uppercase tracking-wide text-muted">{t.month(group.month)}</h3>
               <ol className="space-y-2">
-                {topics.map((item) => (
+                {group.topics.map((item) => (
                   <li key={item.id}>
                     <button
                       className="flex w-full items-center gap-3 rounded-2xl border-[1.5px] border-line bg-white px-4 py-3 text-left shadow-[0_3px_0_var(--color-line)] transition hover:border-key-edge active:translate-y-[3px] active:shadow-none"
@@ -120,6 +124,8 @@ export function Practice() {
                   </li>
                 ))}
               </ol>
+              </div>
+              ))}
             </div>
           )}
         </section>

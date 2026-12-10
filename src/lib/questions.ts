@@ -98,3 +98,6 @@ export const jsonOrNull = (value: unknown[] | null) => (value ? JSON.stringify(v
 
 // Название темы: без лишних пробелов и не длиннее 120 символов
 export const cleanTitle = (value: unknown) => (typeof value === "string" ? value.trim().slice(0, 120) : "");
+
+// Месяц курса: 1, 2 или 3. Всё остальное — «без месяца» (null).
+export const cleanMonth = (value: unknown) => (value === 1 || value === 2 || value === 3 ? value : null);

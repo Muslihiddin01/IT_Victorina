@@ -6,6 +6,7 @@ import { useEffect, useState, type FormEvent } from "react";
 
 import { ErrorText, Spinner } from "@/components/ui";
 import { api, formatDate, plural } from "@/lib/client";
+import { byMonth, monthTitle } from "@/lib/months";
 import type { Room, RoomKind, Topic } from "@/lib/types";
 import { TYPING_SECONDS, type TypingSeconds } from "@/lib/typing";
 
@@ -245,22 +246,41 @@ function NewRoom({ topics }: { topics: Topic[] }) {
 
           <fieldset>
             <legend className="label">Темы (вопросы перемешаются)</legend>
-            <div className="space-y-1.5">
-              {topics.map((topic) => (
-                <label
-                  key={topic.id}
-                  className="flex cursor-pointer items-center gap-3 rounded-lg px-1 py-1 hover:bg-paper"
-                >
-                  <input
-                    type="checkbox"
-                    className="size-5 accent-[var(--color-cobalt)]"
-                    checked={chosen.includes(topic.id)}
-                    onChange={() => toggle(topic.id)}
-                  />
-                  <span className="flex-1 text-[15px]">{topic.title}</span>
-                  <span className="text-sm text-muted">{topic.questionCount}</span>
-                </label>
-              ))}
+            <div className="space-y-3">
+              {byMonth(topics).map((group) => {
+                const ids = group.topics.map((topic) => topic.id);
+                const all = ids.every((id) => chosen.includes(id));
+                return (
+                  <div key={group.month ?? "none"} className="space-y-1">
+                    <label className="flex cursor-pointer items-center gap-3 rounded-lg px-1 py-1 hover:bg-paper">
+                      <input
+                        type="checkbox"
+                        className="size-5 accent-[var(--color-cobalt)]"
+                        checked={all}
+                        onChange={() =>
+                          setSelected(all ? chosen.filter((id) => !ids.includes(id)) : [...new Set([...chosen, ...ids])])
+                        }
+                      />
+                      <span className="flex-1 text-[13px] font-bold uppercase tracking-wide text-muted">{monthTitle(group.month)}</span>
+                    </label>
+                    {group.topics.map((topic) => (
+                      <label
+                        key={topic.id}
+                        className="ml-6 flex cursor-pointer items-center gap-3 rounded-lg px-1 py-1 hover:bg-paper"
+                      >
+                        <input
+                          type="checkbox"
+                          className="size-5 accent-[var(--color-cobalt)]"
+                          checked={chosen.includes(topic.id)}
+                          onChange={() => toggle(topic.id)}
+                        />
+                        <span className="flex-1 text-[15px]">{topic.title}</span>
+                        <span className="text-sm text-muted">{topic.questionCount}</span>
+                      </label>
+                    ))}
+                  </div>
+                );
+              })}
             </div>
             <p className="mt-2 text-sm text-muted">
               В выбранных темах {available} {plural(available, ["вопрос", "вопроса", "вопросов"])}

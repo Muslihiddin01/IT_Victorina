@@ -6,6 +6,7 @@ import { CheckIcon, ClockIcon, TrashIcon } from "@/components/icons";
 import { ErrorText, Spinner } from "@/components/ui";
 import { api, formatTimer } from "@/lib/client";
 import { useNow } from "@/lib/homework-view";
+import { byMonth, monthTitle } from "@/lib/months";
 import type { PenaltyAdmin, PenaltyStudent, Topic } from "@/lib/types";
 
 const time = (ts: number) => new Date(ts).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
@@ -115,8 +116,12 @@ function StartPenalty({
         ) : topics.length === 0 ? (
           <p className="text-muted">Вопросов пока нет — добавьте их на странице «Вопросы».</p>
         ) : (
-          <div className="flex flex-wrap gap-2">
-            {topics.map((topic) => {
+          <div className="space-y-3">
+            {byMonth(topics).map((group) => (
+              <div key={group.month ?? "none"}>
+                <p className="pb-1.5 text-[13px] font-bold uppercase tracking-wide text-muted">{monthTitle(group.month)}</p>
+                <div className="flex flex-wrap gap-2">
+            {group.topics.map((topic) => {
               const on = chosen?.includes(topic.id) ?? false;
               return (
                 <label
@@ -137,6 +142,9 @@ function StartPenalty({
                 </label>
               );
             })}
+                </div>
+              </div>
+            ))}
           </div>
         )}
       </fieldset>

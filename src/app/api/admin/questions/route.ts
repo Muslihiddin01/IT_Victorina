@@ -9,9 +9,9 @@ export const GET = route(async (req) => {
   await requireUser(req, "admin");
   const db = await getDb();
   const topics = await db.query<Topic>(
-    `SELECT t.id, t.title, t.title_tj AS "titleTj", t.position,
+    `SELECT t.id, t.title, t.title_tj AS "titleTj", t.month, t.position,
             (SELECT count(*)::int FROM questions q WHERE q.topic_id = t.id) AS "questionCount"
-       FROM topics t ORDER BY t.position, t.id`,
+       FROM topics t ORDER BY t.month NULLS LAST, t.position, t.id`,
   );
   const questions = await db.query<Question>(
     `SELECT q.id, q.topic_id AS "topicId", q.text, q.options, q.correct, q.explanation,

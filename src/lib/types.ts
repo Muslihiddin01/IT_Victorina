@@ -21,6 +21,7 @@ export type Topic = {
   id: number;
   title: string;
   titleTj: string | null; // название по-таджикски (может отсутствовать)
+  month: number | null; // месяц курса: 1, 2, 3 (или без месяца)
   position: number;
   questionCount: number;
 };
@@ -253,7 +254,7 @@ export type ResultPayload = {
 };
 
 // Тренировка: ученик сам выбирает тему и решает, когда хочет (без оценки и времени)
-export type PracticeTopic = { id: number; title: string; titleTj: string | null; count: number };
+export type PracticeTopic = { id: number; title: string; titleTj: string | null; month: number | null; count: number };
 
 export type PracticeQuestion = Translation & {
   n: number;

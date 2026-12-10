@@ -4,6 +4,7 @@ import type { Db } from "./db";
 import { hashPassword, verifyPassword } from "./password";
 import { SEED_FIXES_V2 } from "./seed-fixes";
 import { SEED_TJ } from "./seed-tj";
+import { COURSE } from "./course";
 import { WEB_TOPICS } from "./seed-web";
 
 // Первые вопросы по урокам 1–7 и основам HTML/CSS/JS.
@@ -634,6 +635,28 @@ const MIGRATIONS: [name: string, run: (db: Db) => Promise<void>][] = [
         "INSERT INTO student_groups (name) VALUES ('Группа 1') RETURNING id",
       );
       await db.query("UPDATE users SET group_id = $1::int WHERE role = 'student' AND group_id IS NULL", [group.id]);
+    },
+  ],
+  [
+    "2026-12-course-v1",
+    // Учитель пересобрал темы по месяцам: все старые темы и вопросы убираем, кладём курс из course/.
+    // Прошедшие тесты не страдают — у каждой комнаты своя копия вопросов (room_questions).
+    async (db) => {
+      await db.query("DELETE FROM questions");
+      await db.query("DELETE FROM topics");
+      for (const [index, topic] of COURSE.entries()) {
+        const [row] = await db.query<{ id: number }>(
+          "INSERT INTO topics (title, title_tj, position, month) VALUES ($1, $2, $3::int, $4::int) RETURNING id",
+          [topic.title, topic.titleTj, index + 1, topic.month],
+        );
+        for (const [text, options, explanation, textTj, optionsTj, explanationTj] of topic.questions) {
+          await db.query(
+            `INSERT INTO questions (topic_id, text, options, correct, explanation, text_tj, options_tj, explanation_tj)
+             VALUES ($1::int, $2, $3::text::jsonb, 0, $4, $5, $6::text::jsonb, $7)`,
+            [row.id, text, JSON.stringify(options), explanation, textTj, JSON.stringify(optionsTj), explanationTj],
+          );
+        }
+      }
     },
   ],
 ];

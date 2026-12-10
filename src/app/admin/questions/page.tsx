@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { byMonth, MONTHS, monthTitle } from "@/lib/months";
 
 import { CheckIcon, PlusIcon, TrashIcon } from "@/components/icons";
 import { ImagePicker, QuestionImage } from "@/components/question-image";
@@ -166,14 +167,19 @@ export default function QuestionsPage() {
         <h1 className="font-display text-xl font-bold">Темы</h1>
         <nav className="space-y-1">
           <TopicButton active={topicId === null} onClick={() => setTopicId(null)} title="Все вопросы" count={questions?.length ?? 0} />
-          {topics.map((topic) => (
-            <TopicButton
-              key={topic.id}
-              active={topicId === topic.id}
-              onClick={() => setTopicId(topic.id)}
-              title={topic.title}
-              count={topic.questionCount}
-            />
+          {byMonth(topics).map((group) => (
+            <div key={group.month ?? "none"} className="pt-3">
+              <p className="px-3 pb-1 text-[13px] font-bold uppercase tracking-wide text-muted">{monthTitle(group.month)}</p>
+              {group.topics.map((topic) => (
+                <TopicButton
+                  key={topic.id}
+                  active={topicId === topic.id}
+                  onClick={() => setTopicId(topic.id)}
+                  title={topic.title}
+                  count={topic.questionCount}
+                />
+              ))}
+            </div>
           ))}
         </nav>
         {selectedTopic && (
@@ -346,13 +352,14 @@ function TopicButton({ active, onClick, title, count }: { active: boolean; onCli
 function NewTopic({ onCreated }: { onCreated: (id: number) => Promise<void> }) {
   const [title, setTitle] = useState("");
   const [titleTj, setTitleTj] = useState("");
+  const [month, setMonth] = useState<number | null>(1);
   const [error, setError] = useState("");
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     setError("");
     try {
-      const { id } = await api<{ id: number }>("/api/admin/topics", { method: "POST", body: { title, titleTj } });
+      const { id } = await api<{ id: number }>("/api/admin/topics", { method: "POST", body: { title, titleTj, month } });
       setTitle("");
       setTitleTj("");
       await onCreated(id);
@@ -366,11 +373,12 @@ function NewTopic({ onCreated }: { onCreated: (id: number) => Promise<void> }) {
       <label className="label" htmlFor="topic">
         Новая тема
       </label>
-      <input id="topic" className="input" placeholder="Урок 8. …" value={title} onChange={(e) => setTitle(e.target.value)} />
+      <MonthSelect value={month} onChange={setMonth} />
+      <input id="topic" className="input" placeholder="Название, например: Формы в HTML" value={title} onChange={(e) => setTitle(e.target.value)} />
       <input
         className="input"
         lang="tg"
-        placeholder="По-таджикски: Дарси 8. … (можно позже)"
+        placeholder="По-таджикски (можно позже)"
         aria-label="Название темы по-таджикски"
         value={titleTj}
         onChange={(e) => setTitleTj(e.target.value)}
@@ -396,6 +404,7 @@ function TopicTools({
   const [renaming, setRenaming] = useState(false);
   const [title, setTitle] = useState(topic.title);
   const [titleTj, setTitleTj] = useState(topic.titleTj ?? "");
+  const [month, setMonth] = useState<number | null>(topic.month);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -414,7 +423,7 @@ function TopicTools({
   function rename(event: FormEvent) {
     event.preventDefault();
     run(async () => {
-      await api(`/api/admin/topics/${topic.id}`, { method: "PATCH", body: { title, titleTj } });
+      await api(`/api/admin/topics/${topic.id}`, { method: "PATCH", body: { title, titleTj, month } });
       await onRenamed();
       setRenaming(false);
     });
@@ -428,6 +437,7 @@ function TopicTools({
             Название темы
           </label>
           <input id="topic-title" className="input" value={title} onChange={(e) => setTitle(e.target.value)} />
+          <MonthSelect value={month} onChange={setMonth} />
           <input
             className="input"
             lang="tg"
@@ -447,6 +457,7 @@ function TopicTools({
                 setRenaming(false);
                 setTitle(topic.title);
                 setTitleTj(topic.titleTj ?? "");
+                setMonth(topic.month);
               }}
             >
               Отмена
@@ -459,7 +470,7 @@ function TopicTools({
             {topic.titleTj || "Нет названия по-таджикски"}
           </p>
           <button className="btn btn-soft btn-sm" onClick={() => setRenaming(true)}>
-            Переименовать тему
+            Изменить тему
           </button>
           {topic.questionCount === 0 && (
             <button
@@ -956,5 +967,24 @@ function BulkImport({
         </button>
       </div>
     </form>
+  );
+}
+
+function MonthSelect({ value, onChange, id }: { value: number | null; onChange: (month: number | null) => void; id?: string }) {
+  return (
+    <select
+      id={id}
+      className="input"
+      aria-label="Месяц курса"
+      value={value ?? ""}
+      onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)}
+    >
+      {MONTHS.map((month) => (
+        <option key={month} value={month}>
+          {monthTitle(month)}
+        </option>
+      ))}
+      <option value="">{monthTitle(null)}</option>
+    </select>
   );
 }

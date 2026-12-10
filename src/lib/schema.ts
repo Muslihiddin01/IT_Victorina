@@ -90,6 +90,8 @@ export const SCHEMA = [
   // Таджикский язык: переводы тем и вопросов. Пусто — ученик видит русский вариант.
   // Варианты идут парами: options_tj[2] — перевод options[2].
   `ALTER TABLE topics ADD COLUMN IF NOT EXISTS title_tj text`,
+  // Месяц курса (1, 2, 3), к которому относится тема. NULL — без месяца.
+  `ALTER TABLE topics ADD COLUMN IF NOT EXISTS month int`,
   `ALTER TABLE questions ADD COLUMN IF NOT EXISTS text_tj text`,
   `ALTER TABLE questions ADD COLUMN IF NOT EXISTS options_tj jsonb`,
   `ALTER TABLE questions ADD COLUMN IF NOT EXISTS explanation_tj text NOT NULL DEFAULT ''`,
