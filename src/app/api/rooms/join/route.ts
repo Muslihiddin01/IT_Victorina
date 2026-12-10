@@ -1,6 +1,7 @@
 import { requireUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { HttpError, json, readJson, route } from "@/lib/http";
+import { finishExpiredRooms } from "@/lib/rooms";
 
 // POST /api/rooms/join — ученик входит в комнату по коду
 export const POST = route(async (req) => {
@@ -10,6 +11,7 @@ export const POST = route(async (req) => {
   if (clean.length !== 4) throw new HttpError(400, "Код комнаты — 4 цифры");
 
   const db = await getDb();
+  await finishExpiredRooms(db);
   const [room] = await db.query<{ id: string; title: string; kind: string; expired: boolean; joined: boolean }>(
     `SELECT r.id, r.title, r.kind,
             (r.status = 'running' AND r.ends_at <= now()) AS expired,
@@ -20,7 +22,7 @@ export const POST = route(async (req) => {
     [clean, user.id],
   );
   if (!room) throw new HttpError(404, "Комнаты с таким кодом нет или тест уже завершён");
-  // Время вышло, а учитель ещё не нажал «Завершить»: новым ученикам входить уже поздно
+  // Время вышло, но тест ещё не завершился (последние секунды перед завершением): входить уже поздно
   if (room.expired && !room.joined) throw new HttpError(409, "Время этого теста уже вышло");
 
   await db.query(

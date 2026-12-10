@@ -1,0 +1,537 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+
+import { GroupTabs, loadGroup } from "@/components/group-tabs";
+import { CheckIcon, ClockIcon, DownloadIcon, TrashIcon } from "@/components/icons";
+import { ErrorText, Spinner } from "@/components/ui";
+import { api } from "@/lib/client";
+import { formatDue, formatSize, shortUrl, toLocalInput, useNow } from "@/lib/homework-view";
+import type { Group, Homework, HomeworkDetail, HomeworkListItem, HomeworkNeeds, HomeworkStudent } from "@/lib/types";
+
+// Что сдавать — по порядку обучения: сначала ZIP, потом GitHub, потом ссылка на готовый сайт
+const NEEDS: { key: keyof HomeworkNeeds; label: string; hint: string }[] = [
+  { key: "zip", label: "ZIP-архив проекта", hint: "папка проекта, сжатая в .zip (до 4 МБ)" },
+  { key: "github", label: "Ссылка на GitHub", hint: "https://github.com/логин/проект" },
+  { key: "site", label: "Ссылка на сайт", hint: "Vercel, Netlify, GitHub Pages…" },
+];
+const NEED_SHORT: Record<keyof HomeworkNeeds, string> = { zip: "ZIP", github: "GitHub", site: "Сайт" };
+
+// Последний выбор «что сдавать» — следующее задание обычно такое же
+const NEEDS_KEY = "quiz:hw-needs";
+function loadNeeds(): HomeworkNeeds {
+  try {
+    const saved = JSON.parse(localStorage.getItem(NEEDS_KEY) ?? "null");
+    if (saved && typeof saved === "object") return { zip: !!saved.zip, github: !!saved.github, site: !!saved.site };
+  } catch {}
+  return { zip: true, github: false, site: false };
+}
+
+// Срок по умолчанию — через 2 дня в 20:00
+function defaultDue() {
+  const d = new Date();
+  d.setDate(d.getDate() + 2);
+  d.setHours(20, 0, 0, 0);
+  return d.getTime();
+}
+
+export function HomeworkAdmin() {
+  const id = useSearchParams().get("id");
+  return id ? <DetailScreen key={id} id={id} /> : <ListScreen />;
+}
+
+// ———— Список заданий группы и «Задать новое» ————
+
+function ListScreen() {
+  const [groups, setGroups] = useState<Group[] | null>(null);
+  const [groupId, setGroupId] = useState<number | null>(null);
+  const [homeworks, setHomeworks] = useState<HomeworkListItem[] | null>(null);
+  const [error, setError] = useState("");
+
+  const load = useCallback(async (group: number | null | undefined) => {
+    try {
+      const data = await api<{ groups: Group[]; groupId: number | null; homeworks: HomeworkListItem[] }>(
+        `/api/admin/homework${group ? `?group=${group}` : ""}`,
+      );
+      setGroups(data.groups);
+      setGroupId(data.groupId);
+      setHomeworks(data.homeworks);
+      setError("");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Ошибка");
+    }
+  }, []);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- первая загрузка: последняя открытая группа
+    load(loadGroup());
+  }, [load]);
+
+  const group = groups?.find((g) => g.id === groupId) ?? null;
+
+  if (groups && groups.length === 0) {
+    return (
+      <p className="panel p-6 text-muted">
+        Сначала создайте группу и добавьте в неё учеников на странице{" "}
+        <Link href="/admin/students" className="font-semibold text-cobalt">
+          «Ученики»
+        </Link>
+        : домашнее задание задаётся группе.
+      </p>
+    );
+  }
+
+  return (
+    <div className="grid gap-8 lg:grid-cols-[420px_1fr]">
+      <div>
+        {group ? (
+          <section className="panel p-5">
+            <h1 className="font-display text-xl font-bold">Задать домашнее задание</h1>
+            <p className="text-sm text-muted">группе «{group.name}»</p>
+            <HomeworkForm
+              key={group.id}
+              submitLabel="Задать группе"
+              onSubmit={async (body) => {
+                await api("/api/admin/homework", { method: "POST", body: { ...body, groupId: group.id } });
+                await load(group.id);
+              }}
+            />
+          </section>
+        ) : (
+          <Spinner className="size-6 text-cobalt" />
+        )}
+      </div>
+
+      <section className="min-w-0">
+        {groups && (
+          <GroupTabs
+            groups={groups}
+            value={groupId}
+            onChange={(id) => {
+              setHomeworks(null);
+              load(id);
+            }}
+          />
+        )}
+        <h2 className="mt-6 font-display text-xl font-bold">
+          Домашние задания{group ? <span className="text-muted"> · {group.name}</span> : null}
+        </h2>
+        <ErrorText>{error}</ErrorText>
+        {!homeworks ? (
+          <Spinner className="mt-6 size-6 text-cobalt" />
+        ) : homeworks.length === 0 ? (
+          <p className="mt-4 text-muted">Этой группе ещё ничего не задано. Задайте первое задание слева.</p>
+        ) : (
+          <ul className="mt-4 space-y-3">
+            {homeworks.map((hw) => (
+              <HomeworkCard key={hw.id} hw={hw} />
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function HomeworkCard({ hw }: { hw: HomeworkListItem }) {
+  const open = hw.dueAt > useNow();
+  const missing = Math.max(0, hw.total - hw.submitted);
+  const share = hw.total > 0 ? Math.min(100, Math.round((hw.submitted / hw.total) * 100)) : 0;
+  return (
+    <li>
+      <Link
+        href={`/admin/homework?id=${hw.id}`}
+        className="block rounded-2xl border-[1.5px] border-line bg-white p-4 transition hover:border-key-edge"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+          <p className="font-display text-lg font-bold leading-snug">{hw.title}</p>
+          <span
+            className={`flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-sm font-semibold ${
+              open ? "bg-cobalt-soft text-cobalt" : "bg-paper text-muted"
+            }`}
+          >
+            <ClockIcon className="size-4" />
+            {open ? "до" : "срок был"} {formatDue(hw.dueAt)}
+          </span>
+        </div>
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          <NeedChips needs={hw.needs} />
+        </div>
+        <div className="mt-3 h-2 overflow-hidden rounded-full bg-paper">
+          <div className="h-full rounded-full bg-green" style={{ width: `${share}%` }} />
+        </div>
+        <p className="mt-2 text-[15px] text-muted">
+          Сдали <b className="text-ink">{hw.submitted}</b> из {hw.total}
+          {hw.late > 0 && <> · с опозданием {hw.late}</>}
+          {missing > 0 && !open && <span className="font-semibold text-red"> · не сдали {missing}</span>}
+        </p>
+      </Link>
+    </li>
+  );
+}
+
+function NeedChips({ needs }: { needs: HomeworkNeeds }) {
+  return NEEDS.filter((need) => needs[need.key]).map((need) => (
+    <span key={need.key} className="rounded-md bg-paper px-2 py-0.5 text-[13px] font-bold text-muted">
+      {NEED_SHORT[need.key]}
+    </span>
+  ));
+}
+
+// ———— Форма: новое задание или правка ————
+
+type HomeworkBody = { title: string; description: string; needs: HomeworkNeeds; dueAt: number };
+
+function HomeworkForm({
+  initial,
+  submitLabel,
+  onSubmit,
+  onCancel,
+}: {
+  initial?: Homework;
+  submitLabel: string;
+  onSubmit: (body: HomeworkBody) => Promise<void>;
+  onCancel?: () => void;
+}) {
+  const [title, setTitle] = useState(initial?.title ?? "");
+  const [description, setDescription] = useState(initial?.description ?? "");
+  const [needs, setNeeds] = useState<HomeworkNeeds>(() => initial?.needs ?? loadNeeds());
+  const [due, setDue] = useState(() => toLocalInput(initial?.dueAt ?? defaultDue()));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      await onSubmit({ title, description, needs, dueAt: new Date(due).getTime() });
+      try {
+        localStorage.setItem(NEEDS_KEY, JSON.stringify(needs));
+      } catch {}
+      if (!initial) {
+        setTitle("");
+        setDescription("");
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Ошибка");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="mt-4 space-y-4">
+      <div>
+        <label className="label" htmlFor="hw-title">
+          Что задано
+        </label>
+        <input
+          id="hw-title"
+          className="input"
+          placeholder="Например: Сайт-визитка на HTML и CSS"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          maxLength={120}
+          required
+        />
+      </div>
+      <div>
+        <label className="label" htmlFor="hw-text">
+          Подробнее <span className="font-normal">(можно не писать)</span>
+        </label>
+        <textarea
+          id="hw-text"
+          className="input min-h-24 resize-y leading-relaxed"
+          placeholder="Что должно быть в проекте, на что обратить внимание"
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          maxLength={4000}
+        />
+      </div>
+      <fieldset>
+        <legend className="label">Что сдать</legend>
+        <div className="space-y-2">
+          {NEEDS.map((need) => (
+            <label
+              key={need.key}
+              className={`flex cursor-pointer items-center gap-3 rounded-xl border-[1.5px] px-3 py-2.5 transition ${
+                needs[need.key] ? "border-cobalt bg-cobalt-soft" : "border-line bg-white hover:border-key-edge"
+              }`}
+            >
+              <input
+                type="checkbox"
+                className="size-5 flex-none accent-cobalt"
+                checked={needs[need.key]}
+                onChange={(e) => setNeeds({ ...needs, [need.key]: e.target.checked })}
+              />
+              <span className="min-w-0">
+                <span className="block font-semibold leading-snug">{need.label}</span>
+                <span className="block text-sm text-muted">{need.hint}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <div>
+        <label className="label" htmlFor="hw-due">
+          Сдать до
+        </label>
+        <input
+          id="hw-due"
+          type="datetime-local"
+          className="input"
+          value={due}
+          onChange={(e) => setDue(e.target.value)}
+          required
+        />
+      </div>
+      <ErrorText>{error}</ErrorText>
+      <div className="flex gap-2">
+        {onCancel && (
+          <button type="button" className="btn btn-soft" onClick={onCancel}>
+            Отмена
+          </button>
+        )}
+        <button className="btn btn-primary flex-1" disabled={busy || !title.trim()}>
+          {busy ? <Spinner /> : null}
+          {submitLabel}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+// ———— Одно задание: кто сдал, что прислал ————
+
+function DetailScreen({ id }: { id: string }) {
+  const router = useRouter();
+  const [data, setData] = useState<HomeworkDetail | null>(null);
+  const [error, setError] = useState("");
+  const [mode, setMode] = useState<"view" | "edit" | "delete">("view");
+  const [busy, setBusy] = useState(false);
+  const now = useNow();
+
+  const load = useCallback(async () => {
+    try {
+      setData(await api<HomeworkDetail>(`/api/admin/homework/${id}`));
+      setError("");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Ошибка");
+    }
+  }, [id]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- первая загрузка
+    load();
+  }, [load]);
+
+  const back = (
+    <Link href="/admin/homework" className="text-[15px] font-semibold text-cobalt">
+      ← Все задания
+    </Link>
+  );
+  if (!data) {
+    return (
+      <div className="space-y-4">
+        {back}
+        {error ? <ErrorText>{error}</ErrorText> : <Spinner className="size-6 text-cobalt" />}
+      </div>
+    );
+  }
+
+  const { homework, students } = data;
+  const open = homework.dueAt > now;
+  const done = students.filter((s) => s.submission);
+  const late = done.filter((s) => s.submission?.late);
+  const missing = students.filter((s) => !s.submission);
+
+  return (
+    <div className="space-y-6">
+      {back}
+
+      {mode === "edit" ? (
+        <section className="panel max-w-xl p-5">
+          <h1 className="font-display text-xl font-bold">Изменить задание</h1>
+          <p className="text-sm text-muted">Ученики сразу увидят новый текст и срок</p>
+          <HomeworkForm
+            initial={homework}
+            submitLabel="Сохранить"
+            onCancel={() => setMode("view")}
+            onSubmit={async (body) => {
+              await api(`/api/admin/homework/${homework.id}`, { method: "PATCH", body });
+              await load();
+              setMode("view");
+            }}
+          />
+        </section>
+      ) : (
+        <section className="rounded-[28px] bg-white p-6 shadow-[0_4px_0_var(--color-line)]">
+          <p className="text-[15px] font-semibold text-muted">Группа «{data.groupName}»</p>
+          <h1 className="mt-1 font-display text-[26px] font-bold leading-tight">{homework.title}</h1>
+          {homework.description && (
+            <p className="mt-3 max-w-3xl whitespace-pre-wrap leading-relaxed">{homework.description}</p>
+          )}
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <span
+              className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-[15px] font-semibold ${
+                open ? "bg-cobalt-soft text-cobalt" : "bg-paper text-muted"
+              }`}
+            >
+              <ClockIcon className="size-4" />
+              {open ? "Сдать до" : "Срок был"} {formatDue(homework.dueAt)}
+            </span>
+            <NeedChips needs={homework.needs} />
+          </div>
+
+          <div className="mt-5 flex flex-wrap gap-2">
+            {mode === "delete" ? (
+              <>
+                <span className="self-center text-[15px]">
+                  Удалить задание и всё, что сдали ученики? Вернуть будет нельзя.
+                </span>
+                <button className="btn btn-soft btn-sm" onClick={() => setMode("view")}>
+                  Отмена
+                </button>
+                <button
+                  className="btn btn-danger btn-sm"
+                  disabled={busy}
+                  onClick={async () => {
+                    setBusy(true);
+                    try {
+                      await api(`/api/admin/homework/${homework.id}`, { method: "DELETE" });
+                      router.push("/admin/homework");
+                    } catch (e) {
+                      setError(e instanceof Error ? e.message : "Ошибка");
+                      setBusy(false);
+                    }
+                  }}
+                >
+                  {busy ? <Spinner /> : <TrashIcon className="size-4" />} Удалить
+                </button>
+              </>
+            ) : (
+              <>
+                <button className="btn btn-soft btn-sm" onClick={() => setMode("edit")}>
+                  Изменить или перенести срок
+                </button>
+                <button className="btn btn-danger btn-sm" onClick={() => setMode("delete")}>
+                  <TrashIcon className="size-4" /> Удалить
+                </button>
+              </>
+            )}
+          </div>
+        </section>
+      )}
+      <ErrorText>{error}</ErrorText>
+
+      <section className="grid gap-3 sm:grid-cols-3">
+        <Stat label="Сдали" value={`${done.length} из ${students.length}`} tone="good" />
+        <Stat label="С опозданием" value={String(late.length)} tone={late.length ? "warn" : undefined} />
+        <Stat label="Не сдали" value={String(missing.length)} tone={missing.length && !open ? "bad" : undefined} />
+      </section>
+
+      {missing.length > 0 && (
+        <section
+          className={`rounded-2xl px-4 py-3 ${open ? "bg-paper" : "bg-red-soft"}`}
+          aria-label="Не сдали"
+        >
+          <p className={`text-[15px] font-semibold ${open ? "text-muted" : "text-red-edge"}`}>
+            {open ? "Ещё не сдали:" : "Не сдали к сроку:"}
+          </p>
+          <p className="mt-1 leading-relaxed">{missing.map((s) => s.name).join(", ")}</p>
+        </section>
+      )}
+
+      {students.length === 0 ? (
+        <p className="text-muted">В группе нет учеников.</p>
+      ) : (
+        <div className="overflow-x-auto rounded-2xl border-[1.5px] border-line bg-white">
+          <table className="w-full min-w-[720px] text-left text-[15px]">
+            <thead className="border-b border-line bg-paper text-sm text-muted">
+              <tr>
+                <th className="px-4 py-2.5 font-semibold">Ученик</th>
+                <th className="px-4 py-2.5 font-semibold">Сдал</th>
+                {homework.needs.zip && <th className="px-4 py-2.5 font-semibold">ZIP</th>}
+                {homework.needs.github && <th className="px-4 py-2.5 font-semibold">GitHub</th>}
+                {homework.needs.site && <th className="px-4 py-2.5 font-semibold">Сайт</th>}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {students.map((student) => (
+                <StudentRow key={student.userId} homework={homework} student={student} />
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Stat({ label, value, tone }: { label: string; value: string; tone?: "good" | "warn" | "bad" }) {
+  const color =
+    tone === "good" ? "text-green-edge" : tone === "warn" ? "text-[#7a4f00]" : tone === "bad" ? "text-red" : "text-ink";
+  return (
+    <div className="rounded-2xl border-[1.5px] border-line bg-white px-4 py-3">
+      <p className="text-sm text-muted">{label}</p>
+      <p className={`font-display text-2xl font-bold ${color}`}>{value}</p>
+    </div>
+  );
+}
+
+function StudentRow({ homework, student }: { homework: Homework; student: HomeworkStudent }) {
+  const s = student.submission;
+  const link = (url: string | null) =>
+    url ? (
+      <a href={url} target="_blank" rel="noreferrer noopener" className="break-all font-semibold text-cobalt hover:underline">
+        {shortUrl(url)}
+      </a>
+    ) : (
+      <span className="text-muted">—</span>
+    );
+
+  return (
+    <tr className={s ? "" : "bg-red-soft/40"}>
+      <td className="px-4 py-3">
+        <span className="font-semibold">{student.name}</span>
+        <span className="block text-sm text-muted">{student.login}</span>
+      </td>
+      <td className="whitespace-nowrap px-4 py-3">
+        {s ? (
+          <span className={`flex items-center gap-1.5 font-semibold ${s.late ? "text-[#7a4f00]" : "text-green-edge"}`}>
+            <CheckIcon className="size-4" />
+            {formatDue(s.submittedAt)}
+            {s.late && <span className="rounded-md bg-sun-soft px-1.5 text-[13px]">с опозданием</span>}
+          </span>
+        ) : (
+          <span className="font-semibold text-red">Не сдал</span>
+        )}
+        {s && s.updatedAt - s.submittedAt > 60_000 && (
+          <span className="block text-sm text-muted">исправил {formatDue(s.updatedAt)}</span>
+        )}
+      </td>
+      {homework.needs.zip && (
+        <td className="px-4 py-3">
+          {s?.zipName ? (
+            <a
+              href={`/api/admin/homework/${homework.id}/zip?user=${student.userId}`}
+              className="inline-flex items-center gap-1.5 font-semibold text-cobalt hover:underline"
+              download
+            >
+              <DownloadIcon className="size-4 flex-none" />
+              <span className="max-w-48 truncate">{s.zipName}</span>
+              <span className="font-normal text-muted">{formatSize(s.zipSize ?? 0)}</span>
+            </a>
+          ) : (
+            <span className="text-muted">—</span>
+          )}
+        </td>
+      )}
+      {homework.needs.github && <td className="px-4 py-3">{link(s?.githubUrl ?? null)}</td>}
+      {homework.needs.site && <td className="px-4 py-3">{link(s?.siteUrl ?? null)}</td>}
+    </tr>
+  );
+}

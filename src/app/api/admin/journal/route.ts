@@ -2,6 +2,7 @@ import { requireUser } from "@/lib/auth";
 import { getDb, ms } from "@/lib/db";
 import { getGroups } from "@/lib/groups";
 import { json, route } from "@/lib/http";
+import { finishExpiredRooms } from "@/lib/rooms";
 import { jsCounts, jsTopicInfo } from "@/lib/js-progress";
 import type { ClassJournal, ClassJournalStudent } from "@/lib/types";
 import { goalAt, typingBests } from "@/lib/typing-goals";
@@ -12,6 +13,7 @@ import { goalAt, typingBests } from "@/lib/typing-goals";
 export const GET = route(async (req) => {
   await requireUser(req, "admin");
   const db = await getDb();
+  await finishExpiredRooms(db);
   const groups = await getGroups(db);
   const param = req.nextUrl.searchParams.get("group");
   const groupId = param === "none" ? null : ((groups.find((g) => g.id === Number(param)) ?? groups[0])?.id ?? null);

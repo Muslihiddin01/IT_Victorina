@@ -125,8 +125,24 @@ export function mapRoom(row: RoomRow): Room {
   };
 }
 
+// Сколько ждём после конца времени, прежде чем завершить тест: таймер ученика сам отправляет ответы,
+// а запрос может идти несколько секунд. Ученики без интернета отправят ответы и после завершения.
+export const FINISH_GRACE_SEC = 30;
+
+// Тест с вопросами завершается сам, когда вышло время (+ FINISH_GRACE_SEC), — учителю не нужно нажимать
+// «Завершить». Отдельного таймера на сервере нет: завершаем при любом запросе, который читает комнаты.
+// Печатание не трогаем — у него нет общего времени, его завершает учитель.
+export async function finishExpiredRooms(db: Db) {
+  await db.query(
+    `UPDATE rooms SET status = 'finished', finished_at = ends_at + make_interval(secs => $1::int)
+      WHERE status = 'running' AND kind <> 'typing' AND ends_at + make_interval(secs => $1::int) <= now()`,
+    [FINISH_GRACE_SEC],
+  );
+}
+
 export async function getRoom(db: Db, id: string): Promise<Room> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) throw new HttpError(404, "Комната не найдена");
+  await finishExpiredRooms(db);
   const [row] = await db.query<RoomRow>(`SELECT ${ROOM_COLUMNS} FROM rooms r WHERE r.id = $1::uuid`, [id]);
   if (!row) throw new HttpError(404, "Комната не найдена");
   return mapRoom(row);

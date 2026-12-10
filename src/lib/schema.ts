@@ -162,6 +162,41 @@ export const SCHEMA = [
     updated_at timestamptz NOT NULL DEFAULT now()
   )`,
 
+  // Домашние задания: учитель задаёт их группе, ученик сдаёт ZIP-архив проекта, ссылку на GitHub и/или ссылку на
+  // готовый сайт — что именно нужно, учитель выбирает в каждом задании (need_*).
+  `CREATE TABLE IF NOT EXISTS homeworks (
+    id serial PRIMARY KEY,
+    group_id int NOT NULL REFERENCES student_groups(id) ON DELETE CASCADE,
+    title text NOT NULL,
+    description text NOT NULL DEFAULT '',
+    need_zip boolean NOT NULL DEFAULT false,
+    need_github boolean NOT NULL DEFAULT false,
+    need_site boolean NOT NULL DEFAULT false,
+    due_at timestamptz NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now()
+  )`,
+  `CREATE INDEX IF NOT EXISTS homeworks_group ON homeworks (group_id, due_at)`,
+  // Что сдал ученик. submitted_at — первая сдача (по ней видно, успел ли к сроку), updated_at — последняя правка.
+  `CREATE TABLE IF NOT EXISTS homework_submissions (
+    homework_id int NOT NULL REFERENCES homeworks(id) ON DELETE CASCADE,
+    user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    zip_name text,
+    zip_size int,
+    github_url text,
+    site_url text,
+    submitted_at timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (homework_id, user_id)
+  )`,
+  // Сам архив — отдельно, чтобы список сдач не тащил мегабайты
+  `CREATE TABLE IF NOT EXISTS homework_zips (
+    homework_id int NOT NULL,
+    user_id uuid NOT NULL,
+    data text NOT NULL,
+    PRIMARY KEY (homework_id, user_id),
+    FOREIGN KEY (homework_id, user_id) REFERENCES homework_submissions (homework_id, user_id) ON DELETE CASCADE
+  )`,
+
   // Разовые правки данных (например, обновление первых вопросов). Каждая выполняется один раз.
   `CREATE TABLE IF NOT EXISTS migrations (
     name text PRIMARY KEY,

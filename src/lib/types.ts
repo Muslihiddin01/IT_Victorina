@@ -266,3 +266,30 @@ export type PracticeQuestion = Translation & {
 };
 
 export type PracticeSet = { title: string; titleTj: string | null; questions: PracticeQuestion[] };
+
+// Домашние задания
+export type HomeworkNeeds = { zip: boolean; github: boolean; site: boolean };
+export type Homework = {
+  id: number;
+  groupId: number;
+  title: string;
+  description: string;
+  needs: HomeworkNeeds;
+  dueAt: number;
+  createdAt: number;
+};
+export type HomeworkSubmission = {
+  zipName: string | null;
+  zipSize: number | null;
+  githubUrl: string | null;
+  siteUrl: string | null;
+  submittedAt: number;
+  updatedAt: number;
+  late: boolean; // первый раз сдал уже после срока
+};
+// Ученик: задание его группы и его сдача (null — ещё не сдавал)
+export type MyHomework = Homework & { submission: HomeworkSubmission | null };
+// Учитель: задание в списке и сколько учеников сдали
+export type HomeworkListItem = Homework & { submitted: number; late: number; total: number };
+export type HomeworkStudent = { userId: string; name: string; login: string; submission: HomeworkSubmission | null };
+export type HomeworkDetail = { homework: Homework; groupName: string; students: HomeworkStudent[] };

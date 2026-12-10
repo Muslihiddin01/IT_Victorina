@@ -1,13 +1,14 @@
 import { requireUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { HttpError, json, readJson, route } from "@/lib/http";
-import { generateCode, mapRoom, ROOM_COLUMNS } from "@/lib/rooms";
+import { finishExpiredRooms, generateCode, mapRoom, ROOM_COLUMNS } from "@/lib/rooms";
 import { isTypingSeconds } from "@/lib/typing";
 
 // GET /api/admin/rooms — последние комнаты
 export const GET = route(async (req) => {
   await requireUser(req, "admin");
   const db = await getDb();
+  await finishExpiredRooms(db);
   const rows = await db.query(`SELECT ${ROOM_COLUMNS} FROM rooms r ORDER BY r.created_at DESC LIMIT 100`);
   return json({ rooms: rows.map((row) => mapRoom(row as never)) });
 });

@@ -2,6 +2,7 @@ import { requireUser } from "@/lib/auth";
 import { getDb, ms } from "@/lib/db";
 import { gradesNow } from "@/lib/grade-settings";
 import { route, json } from "@/lib/http";
+import { finishExpiredRooms } from "@/lib/rooms";
 import { jsCounts } from "@/lib/js-progress";
 import type { MyJournal } from "@/lib/types";
 import { goalAt, typingBests } from "@/lib/typing-goals";
@@ -12,6 +13,7 @@ import { goalAt, typingBests } from "@/lib/typing-goals";
 export const GET = route(async (req) => {
   const user = await requireUser(req, "student");
   const db = await getDb();
+  await finishExpiredRooms(db);
   const rows = await db.query<{
     room_id: string;
     title: string;

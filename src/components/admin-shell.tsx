@@ -14,6 +14,7 @@ export const useAdmin = () => use(AdminContext);
 const LINKS = [
   { href: "/admin", label: "Комнаты" },
   { href: "/admin/journal", label: "Журнал" },
+  { href: "/admin/homework", label: "Домашка" },
   { href: "/admin/students", label: "Ученики" },
   { href: "/admin/questions", label: "Вопросы" },
 ];
