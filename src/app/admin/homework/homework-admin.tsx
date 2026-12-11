@@ -2,15 +2,24 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { Fragment, useCallback, useEffect, useState, type FormEvent } from "react";
 
+import { CodeView } from "@/components/code-editor";
 import { GroupTabs, loadGroup } from "@/components/group-tabs";
-import { CheckIcon, ClockIcon, DownloadIcon, TrashIcon } from "@/components/icons";
+import { CheckIcon, ClockIcon, DownloadIcon, PlusIcon, TrashIcon } from "@/components/icons";
 import { ErrorText, Spinner } from "@/components/ui";
 import { api } from "@/lib/client";
 import { formatDue, formatSize, shortUrl, toLocalInput, useNow } from "@/lib/homework-view";
 import { PenaltySection } from "./penalty-admin";
-import type { Group, Homework, HomeworkDetail, HomeworkListItem, HomeworkNeeds, HomeworkStudent } from "@/lib/types";
+import type {
+  CodeTask,
+  Group,
+  Homework,
+  HomeworkDetail,
+  HomeworkListItem,
+  HomeworkNeeds,
+  HomeworkStudent,
+} from "@/lib/types";
 
 // Что сдавать — по порядку обучения: сначала ZIP, потом GitHub, потом ссылка на готовый сайт
 const NEEDS: { key: keyof HomeworkNeeds; label: string; hint: string }[] = [
@@ -19,6 +28,8 @@ const NEEDS: { key: keyof HomeworkNeeds; label: string; hint: string }[] = [
   { key: "site", label: "Ссылка на сайт", hint: "проект.vercel.app или проект.netlify.app" },
 ];
 const NEED_SHORT: Record<keyof HomeworkNeeds, string> = { zip: "ZIP", github: "GitHub", site: "Сайт" };
+export const LANG_NAME: Record<CodeTask["lang"], string> = { js: "JavaScript", python: "Python" };
+const MAX_CODE_TASKS = 10;
 
 // Последний выбор «что сдавать» — следующее задание обычно такое же
 const NEEDS_KEY = "quiz:hw-needs";
@@ -158,7 +169,7 @@ function HomeworkCard({ hw }: { hw: HomeworkListItem }) {
           </span>
         </div>
         <div className="mt-2 flex flex-wrap gap-1.5">
-          <NeedChips needs={hw.needs} />
+          <NeedChips needs={hw.needs} codeTasks={hw.codeTasks} />
         </div>
         <div className="mt-3 h-2 overflow-hidden rounded-full bg-paper">
           <div className="h-full rounded-full bg-green" style={{ width: `${share}%` }} />
@@ -173,17 +184,27 @@ function HomeworkCard({ hw }: { hw: HomeworkListItem }) {
   );
 }
 
-function NeedChips({ needs }: { needs: HomeworkNeeds }) {
-  return NEEDS.filter((need) => needs[need.key]).map((need) => (
-    <span key={need.key} className="rounded-md bg-paper px-2 py-0.5 text-[13px] font-bold text-muted">
-      {NEED_SHORT[need.key]}
-    </span>
-  ));
+function NeedChips({ needs, codeTasks }: { needs: HomeworkNeeds; codeTasks: CodeTask[] }) {
+  const langs = [...new Set(codeTasks.map((task) => LANG_NAME[task.lang]))].join(", ");
+  return (
+    <>
+      {NEEDS.filter((need) => needs[need.key]).map((need) => (
+        <span key={need.key} className="rounded-md bg-paper px-2 py-0.5 text-[13px] font-bold text-muted">
+          {NEED_SHORT[need.key]}
+        </span>
+      ))}
+      {codeTasks.length > 0 && (
+        <span className="rounded-md bg-paper px-2 py-0.5 text-[13px] font-bold text-muted">
+          Код: {codeTasks.length} · {langs}
+        </span>
+      )}
+    </>
+  );
 }
 
 // ———— Форма: новое задание или правка ————
 
-type HomeworkBody = { title: string; description: string; needs: HomeworkNeeds; dueAt: number };
+type HomeworkBody = { title: string; description: string; needs: HomeworkNeeds; codeTasks: CodeTask[]; dueAt: number };
 
 function HomeworkForm({
   initial,
@@ -199,6 +220,7 @@ function HomeworkForm({
   const [title, setTitle] = useState(initial?.title ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
   const [needs, setNeeds] = useState<HomeworkNeeds>(() => initial?.needs ?? loadNeeds());
+  const [codeTasks, setCodeTasks] = useState<CodeTask[]>(() => initial?.codeTasks ?? []);
   const [due, setDue] = useState(() => toLocalInput(initial?.dueAt ?? defaultDue()));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -208,13 +230,14 @@ function HomeworkForm({
     setBusy(true);
     setError("");
     try {
-      await onSubmit({ title, description, needs, dueAt: new Date(due).getTime() });
+      await onSubmit({ title, description, needs, codeTasks, dueAt: new Date(due).getTime() });
       try {
         localStorage.setItem(NEEDS_KEY, JSON.stringify(needs));
       } catch {}
       if (!initial) {
         setTitle("");
         setDescription("");
+        setCodeTasks([]);
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Ошибка");
@@ -276,6 +299,7 @@ function HomeworkForm({
           ))}
         </div>
       </fieldset>
+      <CodeTasksField tasks={codeTasks} onChange={setCodeTasks} />
       <div>
         <label className="label" htmlFor="hw-due">
           Сдать до
@@ -302,6 +326,74 @@ function HomeworkForm({
         </button>
       </div>
     </form>
+  );
+}
+
+// Задачи с кодом: условие и язык. Код ученика сайт не проверяет — его смотрит учитель.
+function CodeTasksField({ tasks, onChange }: { tasks: CodeTask[]; onChange: (tasks: CodeTask[]) => void }) {
+  const update = (i: number, patch: Partial<CodeTask>) =>
+    onChange(tasks.map((task, j) => (j === i ? { ...task, ...patch } : task)));
+  return (
+    <fieldset>
+      <legend className="label">Задачи с кодом</legend>
+      <p className="-mt-1 mb-2 text-sm text-muted">
+        Ученик пишет код прямо на сайте и отправляет. Сайт его не проверяет — правильность смотрите вы.
+      </p>
+      <div className="space-y-2">
+        {tasks.map((task, i) => (
+          <div key={i} className="space-y-2 rounded-xl border-[1.5px] border-line bg-white p-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-display font-bold">Задача {i + 1}</span>
+              <div className="flex rounded-lg bg-paper p-0.5" role="radiogroup" aria-label={`Язык задачи ${i + 1}`}>
+                {(["python", "js"] as const).map((lang) => (
+                  <button
+                    key={lang}
+                    type="button"
+                    role="radio"
+                    aria-checked={task.lang === lang}
+                    className={`rounded-md px-2.5 py-1 text-sm font-semibold transition ${
+                      task.lang === lang ? "bg-cobalt text-white" : "text-muted hover:text-ink"
+                    }`}
+                    onClick={() => update(i, { lang })}
+                  >
+                    {LANG_NAME[lang]}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                className="ml-auto grid size-8 place-items-center rounded-lg text-muted hover:bg-red-soft hover:text-red"
+                aria-label={`Убрать задачу ${i + 1}`}
+                onClick={() => onChange(tasks.filter((_, j) => j !== i))}
+              >
+                <TrashIcon className="size-4" />
+              </button>
+            </div>
+            <textarea
+              className="input min-h-20 resize-y leading-relaxed"
+              placeholder={
+                task.lang === "python"
+                  ? "Например: спроси имя через input() и выведи «Привет, имя!»"
+                  : "Например: создай переменную age и выведи её через console.log"
+              }
+              aria-label={`Условие задачи ${i + 1}`}
+              value={task.text}
+              onChange={(e) => update(i, { text: e.target.value })}
+              maxLength={2000}
+            />
+          </div>
+        ))}
+      </div>
+      {tasks.length < MAX_CODE_TASKS && (
+        <button
+          type="button"
+          className="btn btn-soft btn-sm mt-2"
+          onClick={() => onChange([...tasks, { text: "", lang: tasks.at(-1)?.lang ?? "python" }])}
+        >
+          <PlusIcon className="size-4" /> Добавить задачу с кодом
+        </button>
+      )}
+    </fieldset>
   );
 }
 
@@ -375,6 +467,18 @@ function DetailScreen({ id }: { id: string }) {
           {homework.description && (
             <p className="mt-3 max-w-3xl whitespace-pre-wrap leading-relaxed">{homework.description}</p>
           )}
+          {homework.codeTasks.length > 0 && (
+            <ol className="mt-3 max-w-3xl space-y-1.5">
+              {homework.codeTasks.map((task, i) => (
+                <li key={i} className="rounded-xl bg-paper px-3 py-2 leading-relaxed">
+                  <span className="font-semibold">
+                    Задача {i + 1} · {LANG_NAME[task.lang]}:
+                  </span>{" "}
+                  <span className="whitespace-pre-wrap">{task.text}</span>
+                </li>
+              ))}
+            </ol>
+          )}
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <span
               className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-[15px] font-semibold ${
@@ -384,7 +488,7 @@ function DetailScreen({ id }: { id: string }) {
               <ClockIcon className="size-4" />
               {open ? "Сдать до" : "Срок был"} {formatDue(homework.dueAt)}
             </span>
-            <NeedChips needs={homework.needs} />
+            <NeedChips needs={homework.needs} codeTasks={homework.codeTasks} />
           </div>
 
           <div className="mt-5 flex flex-wrap gap-2">
@@ -465,6 +569,7 @@ function DetailScreen({ id }: { id: string }) {
                 {homework.needs.zip && <th className="px-4 py-2.5 font-semibold">ZIP</th>}
                 {homework.needs.github && <th className="px-4 py-2.5 font-semibold">GitHub</th>}
                 {homework.needs.site && <th className="px-4 py-2.5 font-semibold">Сайт</th>}
+                {homework.codeTasks.length > 0 && <th className="px-4 py-2.5 font-semibold">Код</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -492,6 +597,8 @@ function Stat({ label, value, tone }: { label: string; value: string; tone?: "go
 
 function StudentRow({ homework, student }: { homework: Homework; student: HomeworkStudent }) {
   const s = student.submission;
+  const [showCode, setShowCode] = useState(false);
+  const columns = 2 + Number(homework.needs.zip) + Number(homework.needs.github) + Number(homework.needs.site) + 1;
   const link = (url: string | null) =>
     url ? (
       <a href={url} target="_blank" rel="noreferrer noopener" className="break-all font-semibold text-cobalt hover:underline">
@@ -502,6 +609,7 @@ function StudentRow({ homework, student }: { homework: Homework; student: Homewo
     );
 
   return (
+    <Fragment>
     <tr className={s ? "" : "bg-red-soft/40"}>
       <td className="px-4 py-3">
         <span className="font-semibold">{student.name}</span>
@@ -540,6 +648,44 @@ function StudentRow({ homework, student }: { homework: Homework; student: Homewo
       )}
       {homework.needs.github && <td className="px-4 py-3">{link(s?.githubUrl ?? null)}</td>}
       {homework.needs.site && <td className="px-4 py-3">{link(s?.siteUrl ?? null)}</td>}
+      {homework.codeTasks.length > 0 && (
+        <td className="px-4 py-3">
+          {s?.code ? (
+            <button
+              type="button"
+              className="whitespace-nowrap font-semibold text-cobalt hover:underline"
+              aria-expanded={showCode}
+              onClick={() => setShowCode(!showCode)}
+            >
+              {showCode ? "Скрыть код" : "Посмотреть код"}
+            </button>
+          ) : (
+            <span className="text-muted">—</span>
+          )}
+        </td>
+      )}
     </tr>
+    {showCode && s?.code && (
+      <tr>
+        <td colSpan={columns} className="space-y-3 bg-paper px-4 py-4">
+          {homework.codeTasks.map((task, i) => (
+            <div key={i} className="space-y-1.5">
+              <p className="text-[15px]">
+                <b>
+                  Задача {i + 1} · {LANG_NAME[task.lang]}:
+                </b>{" "}
+                <span className="whitespace-pre-wrap text-muted">{task.text}</span>
+              </p>
+              {s.code?.[i] ? (
+                <CodeView code={s.code[i]} lang={task.lang} />
+              ) : (
+                <p className="text-muted">Код к этой задаче не прислан (задачу добавили позже)</p>
+              )}
+            </div>
+          ))}
+        </td>
+      </tr>
+    )}
+    </Fragment>
   );
 }

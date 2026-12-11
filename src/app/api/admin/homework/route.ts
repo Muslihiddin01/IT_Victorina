@@ -34,7 +34,7 @@ export const GET = route(async (req) => {
   return json({ groups, groupId, homeworks });
 });
 
-// POST /api/admin/homework { groupId, title, description, needs: { zip, github, site }, dueAt } — задать группе
+// POST /api/admin/homework { groupId, title, description, needs: { zip, github, site }, codeTasks, dueAt } — задать группе
 export const POST = route(async (req) => {
   await requireUser(req, "admin");
   const body = await readJson<Parameters<typeof cleanHomework>[0] & { groupId?: unknown }>(req);
@@ -43,9 +43,18 @@ export const POST = route(async (req) => {
   if (groupId === null) throw new HttpError(400, "Выберите группу");
   const hw = cleanHomework(body);
   const [row] = await db.query<{ id: number }>(
-    `INSERT INTO homeworks (group_id, title, description, need_zip, need_github, need_site, due_at)
-     VALUES ($1::int, $2, $3, $4::boolean, $5::boolean, $6::boolean, $7::timestamptz) RETURNING id`,
-    [groupId, hw.title, hw.description, hw.needs.zip, hw.needs.github, hw.needs.site, hw.dueAt.toISOString()],
+    `INSERT INTO homeworks (group_id, title, description, need_zip, need_github, need_site, due_at, code_tasks)
+     VALUES ($1::int, $2, $3, $4::boolean, $5::boolean, $6::boolean, $7::timestamptz, $8::text::jsonb) RETURNING id`,
+    [
+      groupId,
+      hw.title,
+      hw.description,
+      hw.needs.zip,
+      hw.needs.github,
+      hw.needs.site,
+      hw.dueAt.toISOString(),
+      JSON.stringify(hw.codeTasks),
+    ],
   );
   return json({ id: Number(row.id) }, 201);
 });

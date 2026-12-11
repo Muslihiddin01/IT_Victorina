@@ -270,12 +270,15 @@ export type PracticeSet = { title: string; titleTj: string | null; questions: Pr
 
 // Домашние задания
 export type HomeworkNeeds = { zip: boolean; github: boolean; site: boolean };
+// Задача с кодом: условие и язык. Код не проверяется автоматически — его смотрит учитель.
+export type CodeTask = { text: string; lang: "js" | "python" };
 export type Homework = {
   id: number;
   groupId: number;
   title: string;
   description: string;
   needs: HomeworkNeeds;
+  codeTasks: CodeTask[];
   dueAt: number;
   createdAt: number;
 };
@@ -284,6 +287,7 @@ export type HomeworkSubmission = {
   zipSize: number | null;
   githubUrl: string | null;
   siteUrl: string | null;
+  code: string[] | null; // код по задачам, в порядке codeTasks
   submittedAt: number;
   updatedAt: number;
   late: boolean; // первый раз сдал уже после срока

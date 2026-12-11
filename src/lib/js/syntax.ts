@@ -34,7 +34,20 @@ const KEYWORDS = new Set([
 const LITERALS = new Set(["true", "false", "null", "undefined", "NaN", "Infinity"]);
 const BUILTINS = new Set(["console", "Math", "Number", "String", "Array", "Object", "JSON", "Boolean", "parseInt"]);
 
-export function tokenize(code: string): Token[] {
+// Python — только для подсветки (домашки с кодом)
+export type CodeLang = "js" | "python";
+const PY_KEYWORDS = new Set([
+  "if", "elif", "else", "for", "while", "in", "not", "and", "or", "def", "return", "break", "continue", "pass",
+  "import", "from", "as", "class", "try", "except", "finally", "raise", "with", "lambda", "global", "is",
+]);
+const PY_LITERALS = new Set(["True", "False", "None"]);
+const PY_BUILTINS = new Set(["print", "input", "int", "float", "str", "len", "range", "list", "dict", "round", "abs", "sum", "min", "max"]);
+
+export function tokenize(code: string, lang: CodeLang = "js"): Token[] {
+  const py = lang === "python";
+  const keywords = py ? PY_KEYWORDS : KEYWORDS;
+  const literals = py ? PY_LITERALS : LITERALS;
+  const builtins = py ? PY_BUILTINS : BUILTINS;
   const tokens: Token[] = [];
   let line = 1;
   let i = 0;
@@ -48,10 +61,13 @@ export function tokenize(code: string): Token[] {
   while (i < code.length) {
     const ch = code[i];
     const next = code[i + 1];
-    if (ch === "/" && next === "/") {
+    if (py && ch === "#") {
       const end = code.indexOf("\n", i);
       push("comment", end === -1 ? code.length : end);
-    } else if (ch === "/" && next === "*") {
+    } else if (!py && ch === "/" && next === "/") {
+      const end = code.indexOf("\n", i);
+      push("comment", end === -1 ? code.length : end);
+    } else if (!py && ch === "/" && next === "*") {
       const end = code.indexOf("*/", i + 2);
       push("comment", end === -1 ? code.length : end + 2);
     } else if (ch === '"' || ch === "'" || ch === "`") {
@@ -75,7 +91,7 @@ export function tokenize(code: string): Token[] {
       let j = i;
       while (j < code.length && /[\w$Ѐ-ӿ]/.test(code[j])) j++;
       const word = code.slice(i, j);
-      push(KEYWORDS.has(word) ? "keyword" : LITERALS.has(word) ? "literal" : BUILTINS.has(word) ? "builtin" : "name", j);
+      push(keywords.has(word) ? "keyword" : literals.has(word) ? "literal" : builtins.has(word) ? "builtin" : "name", j);
     } else {
       push("punct", i + 1);
     }

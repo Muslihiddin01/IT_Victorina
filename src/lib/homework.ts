@@ -2,7 +2,7 @@ import "server-only";
 
 import { ms, type Db } from "./db";
 import { HttpError } from "./errors";
-import type { Homework, HomeworkNeeds, HomeworkSubmission } from "./types";
+import type { CodeTask, Homework, HomeworkNeeds, HomeworkSubmission } from "./types";
 
 // Архив проекта без node_modules обычно весит 10–500 КБ. Больше 4 МБ сервер (Vercel) просто не примет.
 export const MAX_ZIP_BYTES = 4 * 1024 * 1024;
@@ -15,12 +15,13 @@ type HomeworkRow = {
   need_zip: boolean;
   need_github: boolean;
   need_site: boolean;
+  code_tasks: unknown;
   due_at: Date;
   created_at: Date;
 };
 
 export const HOMEWORK_COLUMNS = `h.id, h.group_id, h.title, h.description, h.need_zip, h.need_github, h.need_site,
-  h.due_at, h.created_at`;
+  h.code_tasks, h.due_at, h.created_at`;
 
 export function mapHomework(row: HomeworkRow): Homework {
   return {
@@ -29,6 +30,7 @@ export function mapHomework(row: HomeworkRow): Homework {
     title: row.title,
     description: row.description,
     needs: { zip: row.need_zip, github: row.need_github, site: row.need_site },
+    codeTasks: Array.isArray(row.code_tasks) ? (row.code_tasks as CodeTask[]) : [],
     dueAt: ms(row.due_at)!,
     createdAt: ms(row.created_at)!,
   };
@@ -39,11 +41,12 @@ type SubmissionRow = {
   zip_size: number | null;
   github_url: string | null;
   site_url: string | null;
+  code: unknown;
   submitted_at: Date | null;
   updated_at: Date | null;
 };
 
-export const SUBMISSION_COLUMNS = `s.zip_name, s.zip_size, s.github_url, s.site_url, s.submitted_at, s.updated_at`;
+export const SUBMISSION_COLUMNS = `s.zip_name, s.zip_size, s.github_url, s.site_url, s.code, s.submitted_at, s.updated_at`;
 
 // null — ученик ещё ничего не сдавал (LEFT JOIN не нашёл строку)
 export function mapSubmission(row: SubmissionRow, dueAt: number): HomeworkSubmission | null {
@@ -54,6 +57,7 @@ export function mapSubmission(row: SubmissionRow, dueAt: number): HomeworkSubmis
     zipSize: row.zip_size === null ? null : Number(row.zip_size),
     githubUrl: row.github_url,
     siteUrl: row.site_url,
+    code: Array.isArray(row.code) ? (row.code as string[]) : null,
     submittedAt,
     updatedAt: ms(row.updated_at) ?? submittedAt,
     late: submittedAt > dueAt,
@@ -73,6 +77,7 @@ export function cleanHomework(body: {
   title?: unknown;
   description?: unknown;
   needs?: Partial<Record<keyof HomeworkNeeds, unknown>>;
+  codeTasks?: unknown;
   dueAt?: unknown;
 }) {
   const title = typeof body.title === "string" ? body.title.trim().replace(/\s+/g, " ").slice(0, 120) : "";
@@ -83,12 +88,53 @@ export function cleanHomework(body: {
     github: body.needs?.github === true,
     site: body.needs?.site === true,
   };
-  if (!needs.zip && !needs.github && !needs.site) throw new HttpError(400, "Выберите, что ученики должны сдать");
+  const codeTasks = cleanCodeTasks(body.codeTasks);
+  if (!needs.zip && !needs.github && !needs.site && codeTasks.length === 0) {
+    throw new HttpError(400, "Выберите, что ученики должны сдать");
+  }
   const dueAt = Number(body.dueAt);
   if (!Number.isFinite(dueAt) || dueAt < Date.UTC(2020, 0, 1) || dueAt > Date.now() + 366 * 86400_000) {
     throw new HttpError(400, "Укажите срок сдачи");
   }
-  return { title, description, needs, dueAt: new Date(dueAt) };
+  return { title, description, needs, codeTasks, dueAt: new Date(dueAt) };
+}
+
+export const MAX_CODE_TASKS = 10;
+const MAX_CODE_CHARS = 20_000;
+
+// Задачи с кодом от учителя: пустые условия выбрасываем, язык — только JavaScript или Python
+function cleanCodeTasks(value: unknown): CodeTask[] {
+  if (!Array.isArray(value)) return [];
+  const tasks = value
+    .map((item) => {
+      const task = (item ?? {}) as { text?: unknown; lang?: unknown };
+      const text = typeof task.text === "string" ? task.text.trim().slice(0, 2000) : "";
+      return { text, lang: task.lang === "python" ? "python" : "js" } as CodeTask;
+    })
+    .filter((task) => task.text);
+  if (tasks.length > MAX_CODE_TASKS) throw new HttpError(400, `Задач с кодом не больше ${MAX_CODE_TASKS}`);
+  return tasks;
+}
+
+// Код ученика: на каждую задачу — непустой текст. Правильность не проверяем — это смотрит учитель.
+export function cleanCode(value: unknown, tasks: CodeTask[]): string[] | null {
+  if (tasks.length === 0) return null;
+  let list: unknown = value;
+  if (typeof value === "string") {
+    try {
+      list = JSON.parse(value);
+    } catch {
+      list = null;
+    }
+  }
+  const code = tasks.map((_, i) => {
+    const text = Array.isArray(list) && typeof list[i] === "string" ? (list[i] as string) : "";
+    return text.replace(/\s+$/, "");
+  });
+  const empty = code.findIndex((text) => !text.trim());
+  if (empty !== -1) throw new HttpError(400, `Напишите код для задачи ${empty + 1}`);
+  if (code.some((text) => text.length > MAX_CODE_CHARS)) throw new HttpError(400, "Код слишком длинный");
+  return code;
 }
 
 // Ученики часто вставляют адрес без https:// — добавляем сами

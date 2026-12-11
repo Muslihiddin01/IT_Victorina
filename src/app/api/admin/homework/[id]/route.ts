@@ -44,9 +44,18 @@ export const PATCH = route(async (req, { id }) => {
   const hw = cleanHomework(await readJson(req));
   await db.query(
     `UPDATE homeworks SET title = $2, description = $3, need_zip = $4::boolean, need_github = $5::boolean,
-            need_site = $6::boolean, due_at = $7::timestamptz
+            need_site = $6::boolean, due_at = $7::timestamptz, code_tasks = $8::text::jsonb
       WHERE id = $1::int`,
-    [homework.id, hw.title, hw.description, hw.needs.zip, hw.needs.github, hw.needs.site, hw.dueAt.toISOString()],
+    [
+      homework.id,
+      hw.title,
+      hw.description,
+      hw.needs.zip,
+      hw.needs.github,
+      hw.needs.site,
+      hw.dueAt.toISOString(),
+      JSON.stringify(hw.codeTasks),
+    ],
   );
   return json({ ok: true });
 });

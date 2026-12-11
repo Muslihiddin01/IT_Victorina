@@ -204,7 +204,12 @@ function Status({ hw }: { hw: MyHomework }) {
 }
 
 function NeedChips({ hw }: { hw: MyHomework }) {
-  const chips = [hw.needs.zip && "ZIP", hw.needs.github && "GitHub", hw.needs.site && "Сайт"].filter(Boolean);
+  const chips = [
+    hw.codeTasks.length > 0 && `Код × ${hw.codeTasks.length}`,
+    hw.needs.zip && "ZIP",
+    hw.needs.github && "GitHub",
+    hw.needs.site && "Сайт",
+  ].filter(Boolean);
   return (
     <span className="flex gap-1.5">
       {chips.map((chip) => (

@@ -4,6 +4,7 @@ import {
   checkGithubRepo,
   checkSite,
   checkZip,
+  cleanCode,
   cleanFileName,
   cleanGithubUrl,
   cleanSiteUrl,
@@ -13,7 +14,8 @@ import {
 import { markPenaltyHomework } from "@/lib/penalty";
 import { HttpError, json, route } from "@/lib/http";
 
-// POST /api/homework/:id — сдать задание (multipart/form-data): zip — файл, github, site — ссылки.
+// POST /api/homework/:id — сдать задание (multipart/form-data): zip — файл, github, site — ссылки,
+// code — JSON-массив с кодом по задачам.
 // Нужны только те части, которые выбрал учитель. Архив можно не присылать заново, если он уже сдан.
 // До срока сдачу можно менять сколько угодно. После срока: кто не сдал — сдаёт (с пометкой «с опозданием»),
 // а кто сдал вовремя — уже ничего не меняет.
@@ -35,8 +37,8 @@ export const POST = route(async (req, { id }) => {
   );
   if (before && Date.now() > homework.dueAt) throw new HttpError(409, "Срок прошёл — сданное задание уже не изменить");
 
-  // Слишком большой запрос отсекаем ещё до чтения: архив до 4 МБ плюс немного на ссылки
-  if (Number(req.headers.get("content-length")) > MAX_ZIP_BYTES + 64 * 1024) {
+  // Слишком большой запрос отсекаем ещё до чтения: архив до 4 МБ плюс ссылки и код
+  if (Number(req.headers.get("content-length")) > MAX_ZIP_BYTES + 512 * 1024) {
     throw new HttpError(413, "Архив больше 4 МБ. Уберите из папки node_modules и большие картинки и сожмите снова");
   }
   let form: FormData;
@@ -59,20 +61,22 @@ export const POST = route(async (req, { id }) => {
   }
   const githubUrl = homework.needs.github ? cleanGithubUrl(form.get("github")) : null;
   const siteUrl = homework.needs.site ? cleanSiteUrl(form.get("site")) : null;
+  const code = cleanCode(form.get("code"), homework.codeTasks);
   // Открываем ссылки по-настоящему: проект должен быть публичным, сайт — открываться
   await Promise.all([githubUrl && checkGithubRepo(githubUrl), siteUrl && checkSite(siteUrl)]);
 
   await db.tx(async (tx) => {
     await tx.query(
-      `INSERT INTO homework_submissions (homework_id, user_id, zip_name, zip_size, github_url, site_url)
-       VALUES ($1::int, $2::uuid, $3, $4::int, $5, $6)
+      `INSERT INTO homework_submissions (homework_id, user_id, zip_name, zip_size, github_url, site_url, code)
+       VALUES ($1::int, $2::uuid, $3, $4::int, $5, $6, $7::text::jsonb)
        ON CONFLICT (homework_id, user_id) DO UPDATE SET
          zip_name = coalesce(EXCLUDED.zip_name, homework_submissions.zip_name),
          zip_size = coalesce(EXCLUDED.zip_size, homework_submissions.zip_size),
          github_url = EXCLUDED.github_url,
          site_url = EXCLUDED.site_url,
+         code = EXCLUDED.code,
          updated_at = now()`,
-      [homework.id, user.id, zip?.name ?? null, zip?.bytes.length ?? null, githubUrl, siteUrl],
+      [homework.id, user.id, zip?.name ?? null, zip?.bytes.length ?? null, githubUrl, siteUrl, code && JSON.stringify(code)],
     );
     if (zip) {
       await tx.query(

@@ -2,16 +2,15 @@
 
 import { useMemo, useRef, type KeyboardEvent } from "react";
 
-import { findBracketProblem, tokenize } from "@/lib/js/syntax";
+import { findBracketProblem, tokenize, type CodeLang } from "@/lib/js/syntax";
 
-const INDENT = "  ";
 const PAIRS: Record<string, string> = { "(": ")", "[": "]", "{": "}" };
 const CLOSERS = new Set([")", "]", "}"]);
 const QUOTES = new Set(['"', "'", "`"]);
 
 // Код только для чтения — с той же подсветкой, что в редакторе (примеры в задачах)
-export function CodeView({ code }: { code: string }) {
-  const tokens = useMemo(() => tokenize(code), [code]);
+export function CodeView({ code, lang = "js" }: { code: string; lang?: CodeLang }) {
+  const tokens = useMemo(() => tokenize(code, lang), [code, lang]);
   return (
     <pre className="code-font overflow-x-auto rounded-xl bg-[#14213d] px-4 py-3 text-[#e8edf8]">
       {tokens.map((token, i) =>
@@ -38,6 +37,7 @@ export function CodeEditor({
   placeholder,
   minLines = 5,
   errorLine = null,
+  lang = "js",
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -46,9 +46,13 @@ export function CodeEditor({
   placeholder?: string; // подсказка в пустом редакторе
   minLines?: number;
   errorLine?: number | null;
+  lang?: CodeLang; // Python: отступ 4 пробела и новый уровень после «:»
 }) {
   const area = useRef<HTMLTextAreaElement>(null);
-  const tokens = useMemo(() => tokenize(value), [value]);
+  const tokens = useMemo(() => tokenize(value, lang), [value, lang]);
+  const py = lang === "python";
+  const INDENT = py ? "    " : "  ";
+  const DEDENT = py ? /^ {1,4}/ : /^ {1,2}/;
   const lineCount = Math.max(minLines, value.split("\n").length);
 
   // Вставка через execCommand: так изменение попадает в историю и Ctrl+Z его отменяет
@@ -76,11 +80,11 @@ export function CodeEditor({
     const lineEnd = to > from && value[to - 1] === "\n" ? to - 1 : to;
     const block = value.slice(lineStart, lineEnd);
     const lines = block.split("\n");
-    const changed = lines.map((line) => (back ? line.replace(/^ {1,2}/, "") : INDENT + line)).join("\n");
+    const changed = lines.map((line) => (back ? line.replace(DEDENT, "") : INDENT + line)).join("\n");
     if (changed === block) return;
     select(lineStart, lineEnd);
     insert(changed);
-    const firstShift = back ? lines[0].length - lines[0].replace(/^ {1,2}/, "").length : INDENT.length;
+    const firstShift = back ? lines[0].length - lines[0].replace(DEDENT, "").length : INDENT.length;
     select(Math.max(lineStart, from + (back ? -firstShift : firstShift)), lineStart + changed.length);
   }
 
@@ -116,7 +120,7 @@ export function CodeEditor({
       if (PAIRS[opener] && after === PAIRS[opener] && from === to) {
         insert(`\n${indent}${INDENT}\n${indent}`, 1 + indent.length + INDENT.length);
       } else {
-        insert(`\n${indent}${PAIRS[opener] ? INDENT : ""}`);
+        insert(`\n${indent}${PAIRS[opener] || (py && opener === ":") ? INDENT : ""}`);
       }
       return;
     }
@@ -132,9 +136,9 @@ export function CodeEditor({
       // В пустом начале строки — сразу на целый отступ назад
       const lineStart = value.lastIndexOf("\n", from - 1) + 1;
       const head = value.slice(lineStart, from);
-      if (head.length >= 2 && /^ +$/.test(head) && head.length % 2 === 0) {
+      if (head.length >= INDENT.length && /^ +$/.test(head) && head.length % INDENT.length === 0) {
         event.preventDefault();
-        select(from - 2, from);
+        select(from - INDENT.length, from);
         insert("");
       }
       return;

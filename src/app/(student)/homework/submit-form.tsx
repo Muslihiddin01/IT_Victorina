@@ -2,6 +2,7 @@
 
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 
+import { CodeEditor } from "@/components/code-editor";
 import { CheckIcon } from "@/components/icons";
 import { ErrorText, Spinner } from "@/components/ui";
 import { formatDue, formatSize, useNow } from "@/lib/homework-view";
@@ -10,7 +11,8 @@ import type { MyHomework } from "@/lib/types";
 
 const MAX_ZIP_BYTES = 4 * 1024 * 1024;
 
-// Форма сдачи домашки: шаги ZIP → GitHub → сайт (только те, что задал учитель).
+// Форма сдачи домашки: задачи с кодом, потом ZIP → GitHub → сайт (только то, что задал учитель).
+// Код сайт не проверяет — его смотрит учитель.
 // Ею же сдают домашку в отработке.
 export function SubmitForm({
   homework,
@@ -28,6 +30,7 @@ export function SubmitForm({
   const [zip, setZip] = useState<File | null>(null);
   const [github, setGithub] = useState(s?.githubUrl ?? "");
   const [site, setSite] = useState(s?.siteUrl ?? "");
+  const [code, setCode] = useState<string[]>(() => homework.codeTasks.map((_, i) => s?.code?.[i] ?? ""));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
@@ -54,6 +57,7 @@ export function SubmitForm({
     if (zip) form.append("zip", zip);
     form.append("github", github);
     form.append("site", site);
+    form.append("code", JSON.stringify(code));
     try {
       let response: Response;
       try {
@@ -81,6 +85,34 @@ export function SubmitForm({
   return (
     <form onSubmit={submit} className="mt-6 space-y-4">
       <h2 className="text-[15px] font-bold uppercase tracking-wide text-muted">{t.hwWhat}</h2>
+
+      {homework.codeTasks.map((task, i) => (
+        <Step
+          key={`code-${i}`}
+          n={stepNo()}
+          title={t.hwStepCode(i + 1, task.lang === "python" ? "Python" : "JavaScript")}
+          hint={task.text}
+          done={code[i]?.trim() !== ""}
+        >
+          {locked ? (
+            <pre className="code-font overflow-x-auto rounded-xl bg-[#14213d] px-4 py-3 text-[#e8edf8]">{code[i]}</pre>
+          ) : (
+            <>
+              <p className="mb-2 text-sm text-muted">{t.hwCodeHint}</p>
+              <CodeEditor
+                value={code[i] ?? ""}
+                onChange={(value) => {
+                  setSent(false);
+                  setCode((list) => list.map((item, j) => (j === i ? value : item)));
+                }}
+                label={t.hwCodeLabel(i + 1)}
+                lang={task.lang}
+                minLines={6}
+              />
+            </>
+          )}
+        </Step>
+      ))}
 
       {homework.needs.zip && (
         <Step n={stepNo()} title={t.hwStepZip} hint={t.hwStepZipHint} done={!!(zip || s?.zipName)}>
@@ -201,7 +233,7 @@ function Step({
         </span>
         <div className="min-w-0 flex-1">
           <p className="font-display text-[17px] font-bold leading-snug">{title}</p>
-          <p className="mt-1 text-[15px] leading-snug text-muted">{hint}</p>
+          <p className="mt-1 whitespace-pre-wrap text-[15px] leading-snug text-muted">{hint}</p>
         </div>
       </div>
       <div className="mt-3">{children}</div>

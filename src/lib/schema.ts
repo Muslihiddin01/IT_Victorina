@@ -178,6 +178,10 @@ export const SCHEMA = [
     created_at timestamptz NOT NULL DEFAULT now()
   )`,
   `CREATE INDEX IF NOT EXISTS homeworks_group ON homeworks (group_id, due_at)`,
+  // Задачи с кодом в домашке: [{ text, lang: "js" | "python" }]. Ученик пишет код, учитель смотрит его сам.
+  `ALTER TABLE homeworks ADD COLUMN IF NOT EXISTS code_tasks jsonb NOT NULL DEFAULT '[]'::jsonb`,
+  // Код ученика — по одному тексту на каждую задачу с кодом, в том же порядке
+  `ALTER TABLE homework_submissions ADD COLUMN IF NOT EXISTS code jsonb`,
   // Что сдал ученик. submitted_at — первая сдача (по ней видно, успел ли к сроку), updated_at — последняя правка.
   `CREATE TABLE IF NOT EXISTS homework_submissions (
     homework_id int NOT NULL REFERENCES homeworks(id) ON DELETE CASCADE,
