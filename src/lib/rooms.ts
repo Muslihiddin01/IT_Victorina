@@ -131,7 +131,11 @@ export const FINISH_GRACE_SEC = 30;
 
 // Тест с вопросами завершается сам, когда вышло время (+ FINISH_GRACE_SEC), — учителю не нужно нажимать
 // «Завершить». Отдельного таймера на сервере нет: завершаем при любом запросе, который читает комнаты.
-// Печатание не трогаем — у него нет общего времени, его завершает учитель.
+//
+// Печатание тоже завершается само. Общего времени у него нет (таймер каждого ученика — с его первой буквы), поэтому:
+// - все вошедшие ученики сдали — через FINISH_GRACE_SEC после последней сдачи (вдруг кто-то ещё входит по коду);
+// - кто-то так и не начал или ушёл — через TYPING_MAX_MIN минут после старта плюс время самого печатания.
+export const TYPING_MAX_MIN = 5;
 // Ученики спрашивают состояние комнаты каждые 2 секунды — проверять сроки на каждый запрос незачем,
 // хватает раза в 2 секунды на один сервер
 let lastFinishCheck = 0;
@@ -140,17 +144,24 @@ export async function finishExpiredRooms(db: Db) {
   if (Date.now() - lastFinishCheck < 2000) return;
   lastFinishCheck = Date.now();
   // 1) Время теста вышло (+ FINISH_GRACE_SEC) — завершаем тем моментом.
-  // 2) Комнату, забытую больше чем на неделю (не начатую или печатание без «Завершить»), закрываем сейчас:
+  // 2) Печатание: все сдали (и прошло FINISH_GRACE_SEC) или прошло TYPING_MAX_MIN минут — завершаем сейчас.
+  // 3) Комнату, забытую больше чем на неделю (тест так и не начали), закрываем сейчас:
   //    код освобождается, а у учителя она уходит в «Старые комнаты».
   await db.query(
-    `UPDATE rooms SET status = 'finished',
-            finished_at = CASE WHEN status = 'running' AND kind <> 'typing'
-                                    AND ends_at + make_interval(secs => $1::int) <= now()
-                               THEN ends_at + make_interval(secs => $1::int) ELSE now() END
-      WHERE status <> 'finished'
-        AND ((status = 'running' AND kind <> 'typing' AND ends_at + make_interval(secs => $1::int) <= now())
-             OR created_at < now() - make_interval(days => $2::int))`,
-    [FINISH_GRACE_SEC, OLD_ROOM_DAYS],
+    `UPDATE rooms r SET status = 'finished',
+            finished_at = CASE WHEN r.kind <> 'typing' AND r.status = 'running'
+                                    AND r.ends_at + make_interval(secs => $1::int) <= now()
+                               THEN r.ends_at + make_interval(secs => $1::int) ELSE now() END
+      WHERE r.status <> 'finished'
+        AND ((r.status = 'running' AND r.kind <> 'typing' AND r.ends_at + make_interval(secs => $1::int) <= now())
+             OR (r.status = 'running' AND r.kind = 'typing'
+                 AND (r.started_at + make_interval(secs => coalesce(r.typing_sec, 60)) + make_interval(mins => $3::int) <= now()
+                      OR (EXISTS (SELECT 1 FROM participants p WHERE p.room_id = r.id)
+                          AND NOT EXISTS (SELECT 1 FROM participants p WHERE p.room_id = r.id AND p.submitted_at IS NULL)
+                          AND (SELECT max(p.submitted_at) FROM participants p WHERE p.room_id = r.id)
+                              + make_interval(secs => $1::int) <= now())))
+             OR r.created_at < now() - make_interval(days => $2::int))`,
+    [FINISH_GRACE_SEC, OLD_ROOM_DAYS, TYPING_MAX_MIN],
   );
 }
 
