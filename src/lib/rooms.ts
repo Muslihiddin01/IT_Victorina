@@ -132,13 +132,30 @@ export const FINISH_GRACE_SEC = 30;
 // Тест с вопросами завершается сам, когда вышло время (+ FINISH_GRACE_SEC), — учителю не нужно нажимать
 // «Завершить». Отдельного таймера на сервере нет: завершаем при любом запросе, который читает комнаты.
 // Печатание не трогаем — у него нет общего времени, его завершает учитель.
+// Ученики спрашивают состояние комнаты каждые 2 секунды — проверять сроки на каждый запрос незачем,
+// хватает раза в 2 секунды на один сервер
+let lastFinishCheck = 0;
+
 export async function finishExpiredRooms(db: Db) {
+  if (Date.now() - lastFinishCheck < 2000) return;
+  lastFinishCheck = Date.now();
+  // 1) Время теста вышло (+ FINISH_GRACE_SEC) — завершаем тем моментом.
+  // 2) Комнату, забытую больше чем на неделю (не начатую или печатание без «Завершить»), закрываем сейчас:
+  //    код освобождается, а у учителя она уходит в «Старые комнаты».
   await db.query(
-    `UPDATE rooms SET status = 'finished', finished_at = ends_at + make_interval(secs => $1::int)
-      WHERE status = 'running' AND kind <> 'typing' AND ends_at + make_interval(secs => $1::int) <= now()`,
-    [FINISH_GRACE_SEC],
+    `UPDATE rooms SET status = 'finished',
+            finished_at = CASE WHEN status = 'running' AND kind <> 'typing'
+                                    AND ends_at + make_interval(secs => $1::int) <= now()
+                               THEN ends_at + make_interval(secs => $1::int) ELSE now() END
+      WHERE status <> 'finished'
+        AND ((status = 'running' AND kind <> 'typing' AND ends_at + make_interval(secs => $1::int) <= now())
+             OR created_at < now() - make_interval(days => $2::int))`,
+    [FINISH_GRACE_SEC, OLD_ROOM_DAYS],
   );
 }
+
+// Через столько дней комната уходит из основного списка в «Старые комнаты». Результаты остаются в журнале.
+export const OLD_ROOM_DAYS = 7;
 
 export async function getRoom(db: Db, id: string): Promise<Room> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) throw new HttpError(404, "Комната не найдена");

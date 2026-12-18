@@ -1,7 +1,15 @@
 import { requireUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { HttpError, json, readJson, route } from "@/lib/http";
-import { cleanMonth, cleanTitle } from "@/lib/questions";
+import { cleanMonth, cleanTitle, TOPICS_QUERY } from "@/lib/questions";
+import type { Topic } from "@/lib/types";
+
+// GET /api/admin/topics — только темы, без вопросов (для новой комнаты и отработки: так быстрее)
+export const GET = route(async (req) => {
+  await requireUser(req, "admin");
+  const db = await getDb();
+  return json({ topics: await db.query<Topic>(TOPICS_QUERY) });
+});
 
 // POST /api/admin/topics — новая тема (например, «Урок 8»)
 export const POST = route(async (req) => {

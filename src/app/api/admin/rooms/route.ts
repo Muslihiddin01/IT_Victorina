@@ -1,16 +1,25 @@
 import { requireUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { HttpError, json, readJson, route } from "@/lib/http";
-import { finishExpiredRooms, generateCode, mapRoom, ROOM_COLUMNS } from "@/lib/rooms";
+import { finishExpiredRooms, generateCode, mapRoom, OLD_ROOM_DAYS, ROOM_COLUMNS } from "@/lib/rooms";
 import { isTypingSeconds } from "@/lib/typing";
 
-// GET /api/admin/rooms — последние комнаты
+// GET /api/admin/rooms — комнаты за последнюю неделю и отдельно старые (завершённые раньше) — их учитель
+// открывает по кнопке «Старые комнаты». Ничего не удаляем: результаты нужны журналу.
 export const GET = route(async (req) => {
   await requireUser(req, "admin");
   const db = await getDb();
   await finishExpiredRooms(db);
-  const rows = await db.query(`SELECT ${ROOM_COLUMNS} FROM rooms r ORDER BY r.created_at DESC LIMIT 100`);
-  return json({ rooms: rows.map((row) => mapRoom(row as never)) });
+  const rows = await db.query<{ old: boolean }>(
+    `SELECT ${ROOM_COLUMNS},
+            (r.status = 'finished' AND r.created_at < now() - make_interval(days => $1::int)) AS old
+       FROM rooms r ORDER BY r.created_at DESC LIMIT 300`,
+    [OLD_ROOM_DAYS],
+  );
+  return json({
+    rooms: rows.filter((row) => !row.old).map((row) => mapRoom(row as never)),
+    oldRooms: rows.filter((row) => row.old).map((row) => mapRoom(row as never)),
+  });
 });
 
 type NewRoom = {

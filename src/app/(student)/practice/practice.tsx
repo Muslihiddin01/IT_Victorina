@@ -4,8 +4,9 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { CheckIcon } from "@/components/icons";
+import { CheckIcon, ExternalIcon, SlidesIcon } from "@/components/icons";
 import { QuestionImage } from "@/components/question-image";
+import { TopicSummary } from "@/components/topic-summary";
 import { useMe } from "@/components/student-shell";
 import { ErrorText, KeysLoader, PageLoader } from "@/components/ui";
 import { api, ApiError } from "@/lib/client";
@@ -92,6 +93,7 @@ export function Practice() {
             <p className="mt-6 text-muted">{t.noTopics}</p>
           ) : (
             <div className="mt-6 space-y-3">
+              {total > 0 && (
               <button
                 className="flex w-full items-center gap-4 rounded-[20px] bg-cobalt p-4 text-left text-white shadow-[0_5px_0_var(--color-cobalt-edge)] transition active:translate-y-1 active:shadow-none"
                 onClick={() => open(ALL)}
@@ -105,23 +107,14 @@ export function Practice() {
                   <span className="block text-[15px] text-white/85">{t.allTopicsHint(Math.min(ALL_COUNT, total))}</span>
                 </span>
               </button>
+              )}
 
               {byMonth(topics).map((group) => (
               <div key={group.month ?? "none"} className="space-y-2">
               <h3 className="px-1 pt-2 text-[13px] font-bold uppercase tracking-wide text-muted">{t.month(group.month)}</h3>
               <ol className="space-y-2">
                 {group.topics.map((item) => (
-                  <li key={item.id}>
-                    <button
-                      className="flex w-full items-center gap-3 rounded-2xl border-[1.5px] border-line bg-white px-4 py-3 text-left shadow-[0_3px_0_var(--color-line)] transition hover:border-key-edge active:translate-y-[3px] active:shadow-none"
-                      onClick={() => open(String(item.id))}
-                    >
-                      <span lang={lang === "tj" && item.titleTj ? "tg" : "ru"} className="min-w-0 flex-1 font-semibold leading-snug">
-                        {(lang === "tj" && item.titleTj) || item.title}
-                      </span>
-                      <span className="flex-none text-sm text-muted">{t.topicCount(item.count)}</span>
-                    </button>
-                  </li>
+                  <TopicItem key={item.id} item={item} onOpen={() => open(String(item.id))} />
                 ))}
               </ol>
               </div>
@@ -131,6 +124,82 @@ export function Practice() {
         </section>
       )}
     </>
+  );
+}
+
+// Тема в списке: нажатие открывает вопросы. Если у темы есть презентация урока или краткое содержание —
+// под названием две кнопки: открыть презентацию (в новой вкладке) и развернуть «Кратко по теме».
+function TopicItem({ item, onOpen }: { item: PracticeTopic; onOpen: () => void }) {
+  const { lang, t } = useLang();
+  const [showSummary, setShowSummary] = useState(false);
+  const title = (lang === "tj" && item.titleTj) || item.title;
+  const summaryTj = lang === "tj" && item.summaryTj ? item.summaryTj : "";
+  const summary = summaryTj || item.summary;
+  const hasMaterials = Boolean(item.slidesUrl || summary);
+  const card = "rounded-2xl border-[1.5px] border-line bg-white shadow-[0_3px_0_var(--color-line)]";
+  const titleRow = (
+    <>
+      <span lang={lang === "tj" && item.titleTj ? "tg" : "ru"} className="min-w-0 flex-1 font-semibold leading-snug">
+        {title}
+      </span>
+      {item.count > 0 && <span className="flex-none text-sm text-muted">{t.topicCount(item.count)}</span>}
+    </>
+  );
+
+  if (!hasMaterials) {
+    return (
+      <li>
+        <button
+          className={`${card} flex w-full items-center gap-3 px-4 py-3 text-left transition hover:border-key-edge active:translate-y-[3px] active:shadow-none`}
+          onClick={onOpen}
+        >
+          {titleRow}
+        </button>
+      </li>
+    );
+  }
+
+  return (
+    <li className={`${card} overflow-hidden`}>
+      {item.count > 0 ? (
+        <button className="flex w-full items-center gap-3 px-4 pb-2 pt-3 text-left transition hover:bg-paper" onClick={onOpen}>
+          {titleRow}
+        </button>
+      ) : (
+        <div className="flex items-center gap-3 px-4 pb-2 pt-3">{titleRow}</div>
+      )}
+      <div className="flex flex-wrap gap-2 px-4 pb-3">
+        {item.slidesUrl && (
+          <a
+            href={item.slidesUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-cobalt-soft px-3 text-sm font-semibold text-cobalt transition hover:brightness-95"
+          >
+            <SlidesIcon className="size-4" /> {t.slidesOpen}
+            <ExternalIcon className="size-3.5 opacity-70" />
+          </a>
+        )}
+        {summary && (
+          <button
+            aria-expanded={showSummary}
+            onClick={() => setShowSummary(!showSummary)}
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-sun-soft px-3 text-sm font-semibold text-[#7a4f00] transition hover:brightness-95"
+          >
+            {showSummary ? t.summaryHide : t.summaryShow}
+            <span aria-hidden className={`inline-block transition ${showSummary ? "rotate-180" : ""}`}>
+              ▾
+            </span>
+          </button>
+        )}
+      </div>
+      {showSummary && summary && (
+        <div className="border-t border-line bg-paper/60 px-4 py-3 text-[15px]">
+          {lang === "tj" && !summaryTj && <p className="mb-2 text-sm text-muted">{t.summaryNoTj}</p>}
+          <TopicSummary text={summary} lang={summaryTj ? "tg" : "ru"} />
+        </div>
+      )}
+    </li>
   );
 }
 

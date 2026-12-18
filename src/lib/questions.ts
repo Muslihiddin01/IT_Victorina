@@ -101,3 +101,33 @@ export const cleanTitle = (value: unknown) => (typeof value === "string" ? value
 
 // Месяц курса: 1, 2 или 3. Всё остальное — «без месяца» (null).
 export const cleanMonth = (value: unknown) => (value === 1 || value === 2 || value === 3 ? value : null);
+
+// Все темы с числом вопросов и материалами — для админки (вопросы, новая комната, отработка)
+export const TOPICS_QUERY = `SELECT t.id, t.title, t.title_tj AS "titleTj", t.month, t.position,
+       t.slides_url AS "slidesUrl", t.summary, t.summary_tj AS "summaryTj",
+       (SELECT count(*)::int FROM questions q WHERE q.topic_id = t.id) AS "questionCount"
+  FROM topics t ORDER BY t.month NULLS LAST, t.position, t.id`;
+
+export const MAX_SUMMARY = 3000;
+
+// Ссылка на презентацию: только https, пусто — презентации нет
+export function cleanSlidesUrl(value: unknown): string | null {
+  const url = typeof value === "string" ? value.trim() : "";
+  if (!url) return null;
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    throw new HttpError(400, "Ссылка на презентацию должна начинаться с https://");
+  }
+  if (parsed.protocol !== "https:") throw new HttpError(400, "Ссылка на презентацию должна начинаться с https://");
+  if (url.length > 500) throw new HttpError(400, "Ссылка на презентацию слишком длинная");
+  return parsed.toString();
+}
+
+// Краткое содержание: без пробелов в конце строк и пустых строк по краям
+export function cleanSummary(value: unknown): string {
+  const text = typeof value === "string" ? value.replace(/\r\n?/g, "\n").replace(/[ \t]+$/gm, "").trim() : "";
+  if (text.length > MAX_SUMMARY) throw new HttpError(400, `Краткое содержание слишком длинное (до ${MAX_SUMMARY} символов)`);
+  return text;
+}

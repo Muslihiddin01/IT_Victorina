@@ -44,15 +44,23 @@ function RoomScreen({ id }: { id: string }) {
     }
   }, [id]);
 
-  // Обновляем комнату каждые 2 секунды — так учитель видит всё почти сразу
+  // Обновляем комнату каждые 2 секунды — так учитель видит всё почти сразу.
+  // Пока вкладка скрыта (учитель открыл другую), не спрашиваем: вернётся — обновим сразу.
   useEffect(() => {
     const first = setTimeout(load, 0);
-    const poll = setInterval(load, 2000);
+    const poll = setInterval(() => {
+      if (!document.hidden) load();
+    }, 2000);
     const tick = setInterval(() => setNow(Date.now()), 500);
+    const onVisible = () => {
+      if (!document.hidden) load();
+    };
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       clearTimeout(first);
       clearInterval(poll);
       clearInterval(tick);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, [load]);
 

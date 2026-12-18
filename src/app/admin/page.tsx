@@ -20,14 +20,20 @@ const STATUS: Record<Room["status"], { label: string; className: string }> = {
 
 export default function RoomsPage() {
   const [rooms, setRooms] = useState<Room[] | null>(null);
+  const [oldRooms, setOldRooms] = useState<Room[]>([]);
+  const [showOld, setShowOld] = useState(false);
   const [topics, setTopics] = useState<Topic[]>([]);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    Promise.all([api<{ rooms: Room[] }>("/api/admin/rooms"), api<{ topics: Topic[] }>("/api/admin/questions")])
-      .then(([roomData, questionData]) => {
+    Promise.all([
+      api<{ rooms: Room[]; oldRooms: Room[] }>("/api/admin/rooms"),
+      api<{ topics: Topic[] }>("/api/admin/topics"),
+    ])
+      .then(([roomData, topicData]) => {
         setRooms(roomData.rooms);
-        setTopics(questionData.topics);
+        setOldRooms(roomData.oldRooms);
+        setTopics(topicData.topics);
       })
       .catch((e) => setError(e instanceof Error ? e.message : "Не удалось загрузить комнаты"));
   }, []);
@@ -45,41 +51,63 @@ export default function RoomsPage() {
           <div className="mt-6 text-cobalt">
             <Spinner />
           </div>
-        ) : rooms.length === 0 ? (
-          <p className="mt-4 text-muted">Пока нет ни одной комнаты. Создайте первую слева.</p>
         ) : (
-          <ul className="mt-4 divide-y divide-line overflow-hidden rounded-2xl border-[1.5px] border-line bg-white">
-            {rooms.map((room) => (
-              <li key={room.id}>
-                <Link
-                  href={`/admin/room?id=${room.id}`}
-                  className="flex items-center gap-4 px-4 py-3.5 transition hover:bg-paper"
+          <>
+            {rooms.length === 0 ? (
+              <p className="mt-4 text-muted">
+                {oldRooms.length > 0 ? "За последнюю неделю комнат не было." : "Пока нет ни одной комнаты. Создайте первую слева."}
+              </p>
+            ) : (
+              <RoomList rooms={rooms} />
+            )}
+            {oldRooms.length > 0 && (
+              <div className="mt-6">
+                <button
+                  className="text-[15px] font-semibold text-cobalt"
+                  aria-expanded={showOld}
+                  onClick={() => setShowOld(!showOld)}
                 >
-                  <span className="font-display text-lg font-bold tracking-wider text-cobalt">{room.code}</span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-semibold">
-                      {room.kind === "typing" && (
-                        <span className="mr-2 rounded-md bg-cobalt-soft px-1.5 py-0.5 text-xs font-bold text-cobalt">
-                          Печатание
-                        </span>
-                      )}
-                      {room.title}
-                    </span>
-                    <span className="block text-sm text-muted">
-                      {formatDate(room.createdAt)}, {room.participants}{" "}
-                      {plural(room.participants, ["ученик", "ученика", "учеников"])}, сдали {room.submitted}
-                    </span>
-                  </span>
-                  <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${STATUS[room.status].className}`}>
-                    {STATUS[room.status].label}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+                  {showOld ? "Скрыть старые комнаты" : `Старые комнаты: ${oldRooms.length}`}
+                </button>
+                <p className="mt-1 text-sm text-muted">
+                  Через неделю комната уходит сюда сама. Результаты не удаляются — они остаются в журнале.
+                </p>
+                {showOld && <RoomList rooms={oldRooms} />}
+              </div>
+            )}
+          </>
         )}
       </section>
     </div>
+  );
+}
+
+function RoomList({ rooms }: { rooms: Room[] }) {
+  return (
+    <ul className="mt-4 divide-y divide-line overflow-hidden rounded-2xl border-[1.5px] border-line bg-white">
+      {rooms.map((room) => (
+        <li key={room.id}>
+          <Link href={`/admin/room?id=${room.id}`} className="flex items-center gap-4 px-4 py-3.5 transition hover:bg-paper">
+            <span className="font-display text-lg font-bold tracking-wider text-cobalt">{room.code}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-semibold">
+                {room.kind === "typing" && (
+                  <span className="mr-2 rounded-md bg-cobalt-soft px-1.5 py-0.5 text-xs font-bold text-cobalt">Печатание</span>
+                )}
+                {room.title}
+              </span>
+              <span className="block text-sm text-muted">
+                {formatDate(room.createdAt)}, {room.participants} {plural(room.participants, ["ученик", "ученика", "учеников"])},
+                сдали {room.submitted}
+              </span>
+            </span>
+            <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${STATUS[room.status].className}`}>
+              {STATUS[room.status].label}
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }
 

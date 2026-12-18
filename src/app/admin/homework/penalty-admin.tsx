@@ -61,7 +61,7 @@ function StartPenalty({
     setOpen(true);
     if (topics) return;
     try {
-      const data = await api<{ topics: Topic[] }>("/api/admin/questions");
+      const data = await api<{ topics: Topic[] }>("/api/admin/topics");
       const withQuestions = data.topics.filter((t) => t.questionCount > 0);
       setTopics(withQuestions);
       setChosen(withQuestions.map((t) => t.id));

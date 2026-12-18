@@ -1,18 +1,14 @@
 import { requireUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { HttpError, json, readJson, route } from "@/lib/http";
-import { checkImage, cleanQuestion, jsonOrNull, type QuestionInput } from "@/lib/questions";
+import { checkImage, cleanQuestion, jsonOrNull, TOPICS_QUERY, type QuestionInput } from "@/lib/questions";
 import type { Question, Topic } from "@/lib/types";
 
 // GET /api/admin/questions — все темы и вопросы
 export const GET = route(async (req) => {
   await requireUser(req, "admin");
   const db = await getDb();
-  const topics = await db.query<Topic>(
-    `SELECT t.id, t.title, t.title_tj AS "titleTj", t.month, t.position,
-            (SELECT count(*)::int FROM questions q WHERE q.topic_id = t.id) AS "questionCount"
-       FROM topics t ORDER BY t.month NULLS LAST, t.position, t.id`,
-  );
+  const topics = await db.query<Topic>(TOPICS_QUERY);
   const questions = await db.query<Question>(
     `SELECT q.id, q.topic_id AS "topicId", q.text, q.options, q.correct, q.explanation,
             q.text_tj AS "textTj", q.options_tj AS "optionsTj", q.explanation_tj AS "explanationTj", q.image

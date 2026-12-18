@@ -24,6 +24,13 @@ export type Topic = {
   month: number | null; // месяц курса: 1, 2, 3 (или без месяца)
   position: number;
   questionCount: number;
+} & TopicMaterials;
+
+// Презентация урока и краткое содержание темы. Пункты — строки, начинающиеся с «- ».
+export type TopicMaterials = {
+  slidesUrl: string | null;
+  summary: string;
+  summaryTj: string;
 };
 
 export type Question = {
@@ -254,7 +261,13 @@ export type ResultPayload = {
 };
 
 // Тренировка: ученик сам выбирает тему и решает, когда хочет (без оценки и времени)
-export type PracticeTopic = { id: number; title: string; titleTj: string | null; month: number | null; count: number };
+export type PracticeTopic = {
+  id: number;
+  title: string;
+  titleTj: string | null;
+  month: number | null;
+  count: number;
+} & TopicMaterials;
 
 export type PracticeQuestion = Translation & {
   n: number;

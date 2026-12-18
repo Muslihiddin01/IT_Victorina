@@ -48,6 +48,10 @@ export const SCHEMA = [
 
   // Код комнаты уникален среди незавершённых комнат
   `CREATE UNIQUE INDEX IF NOT EXISTS rooms_active_code ON rooms (code) WHERE status <> 'finished'`,
+  // Незавершённых комнат единицы — проверка сроков (finishExpiredRooms) смотрит только на них
+  `CREATE INDEX IF NOT EXISTS rooms_open ON rooms (created_at) WHERE status <> 'finished'`,
+  // Список комнат у учителя — от новых к старым
+  `CREATE INDEX IF NOT EXISTS rooms_created ON rooms (created_at DESC)`,
 
   // Вопросы конкретной игры — копия, чтобы правка вопроса не ломала старые результаты
   `CREATE TABLE IF NOT EXISTS room_questions (
@@ -92,6 +96,11 @@ export const SCHEMA = [
   `ALTER TABLE topics ADD COLUMN IF NOT EXISTS title_tj text`,
   // Месяц курса (1, 2, 3), к которому относится тема. NULL — без месяца.
   `ALTER TABLE topics ADD COLUMN IF NOT EXISTS month int`,
+  // Материалы темы: ссылка на презентацию урока и краткое содержание (по-русски и по-таджикски).
+  // Ученик видит их в «Тренировке», учитель меняет в «Вопросах».
+  `ALTER TABLE topics ADD COLUMN IF NOT EXISTS slides_url text`,
+  `ALTER TABLE topics ADD COLUMN IF NOT EXISTS summary text NOT NULL DEFAULT ''`,
+  `ALTER TABLE topics ADD COLUMN IF NOT EXISTS summary_tj text NOT NULL DEFAULT ''`,
   `ALTER TABLE questions ADD COLUMN IF NOT EXISTS text_tj text`,
   `ALTER TABLE questions ADD COLUMN IF NOT EXISTS options_tj jsonb`,
   `ALTER TABLE questions ADD COLUMN IF NOT EXISTS explanation_tj text NOT NULL DEFAULT ''`,
@@ -180,8 +189,6 @@ export const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS homeworks_group ON homeworks (group_id, due_at)`,
   // Задачи с кодом в домашке: [{ text, lang: "js" | "python" }]. Ученик пишет код, учитель смотрит его сам.
   `ALTER TABLE homeworks ADD COLUMN IF NOT EXISTS code_tasks jsonb NOT NULL DEFAULT '[]'::jsonb`,
-  // Код ученика — по одному тексту на каждую задачу с кодом, в том же порядке
-  `ALTER TABLE homework_submissions ADD COLUMN IF NOT EXISTS code jsonb`,
   // Что сдал ученик. submitted_at — первая сдача (по ней видно, успел ли к сроку), updated_at — последняя правка.
   `CREATE TABLE IF NOT EXISTS homework_submissions (
     homework_id int NOT NULL REFERENCES homeworks(id) ON DELETE CASCADE,
@@ -194,6 +201,8 @@ export const SCHEMA = [
     updated_at timestamptz NOT NULL DEFAULT now(),
     PRIMARY KEY (homework_id, user_id)
   )`,
+  // Код ученика — по одному тексту на каждую задачу с кодом, в том же порядке
+  `ALTER TABLE homework_submissions ADD COLUMN IF NOT EXISTS code jsonb`,
   // Сам архив — отдельно, чтобы список сдач не тащил мегабайты
   `CREATE TABLE IF NOT EXISTS homework_zips (
     homework_id int NOT NULL,

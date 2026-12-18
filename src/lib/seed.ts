@@ -5,6 +5,7 @@ import { hashPassword, verifyPassword } from "./password";
 import { SEED_FIXES_V2 } from "./seed-fixes";
 import { SEED_TJ } from "./seed-tj";
 import { COURSE, COURSE_EXAM, IDE_QUESTION, type CourseTopic } from "./course";
+import { TOPIC_SLIDES } from "./course/slides";
 import type { WebQuestion } from "./seed-web";
 import { WEB_TOPICS } from "./seed-web";
 
@@ -660,6 +661,19 @@ const MIGRATIONS: [name: string, run: (db: Db) => Promise<void>][] = [
       }
       const [tools] = await db.query<{ id: number }>("SELECT id FROM topics WHERE title = 'Инструменты разработчика'");
       if (tools) await addCourseQuestion(db, tools.id, IDE_QUESTION);
+    },
+  ],
+  [
+    "2026-12-topic-slides",
+    // Презентации уроков 1 и 2 и краткое содержание. Тему, где учитель уже что-то вписал сам, не трогаем.
+    async (db) => {
+      for (const item of TOPIC_SLIDES) {
+        await db.query(
+          `UPDATE topics SET slides_url = $2, summary = $3, summary_tj = $4
+            WHERE title = $1 AND slides_url IS NULL AND summary = ''`,
+          [item.title, item.url, item.summary, item.summaryTj],
+        );
+      }
     },
   ],
 ];

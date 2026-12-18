@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { byMonth, MONTHS, monthTitle } from "@/lib/months";
 
-import { CheckIcon, PlusIcon, TrashIcon } from "@/components/icons";
+import { CheckIcon, ExternalIcon, PlusIcon, SlidesIcon, TrashIcon } from "@/components/icons";
 import { ImagePicker, QuestionImage } from "@/components/question-image";
+import { TopicSummary } from "@/components/topic-summary";
 import { ErrorText, Spinner } from "@/components/ui";
 import { api, ApiError, plural } from "@/lib/client";
 import { parseQuestions } from "@/lib/question-text";
@@ -264,6 +265,7 @@ export default function QuestionsPage() {
             )}
           </div>
         )}
+        {selectedTopic && <TopicMaterialsCard key={selectedTopic.id} topic={selectedTopic} onSaved={load} />}
         <ErrorText>{error}</ErrorText>
         {notice && (
           <p role="status" className="rounded-xl bg-green-soft px-3.5 py-2.5 text-[15px] font-medium text-green-edge">
@@ -490,6 +492,140 @@ function TopicTools({
       )}
       <ErrorText>{error}</ErrorText>
     </div>
+  );
+}
+
+// Презентация урока и краткое содержание: ученик видит их в «Тренировке» у этой темы
+function TopicMaterialsCard({ topic, onSaved }: { topic: Topic; onSaved: () => Promise<void> }) {
+  const [editing, setEditing] = useState(false);
+  const [slidesUrl, setSlidesUrl] = useState(topic.slidesUrl ?? "");
+  const [summary, setSummary] = useState(topic.summary);
+  const [summaryTj, setSummaryTj] = useState(topic.summaryTj);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const empty = !topic.slidesUrl && !topic.summary && !topic.summaryTj;
+
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      await api(`/api/admin/topics/${topic.id}`, {
+        method: "PATCH",
+        body: { materials: { slidesUrl, summary, summaryTj } },
+      });
+      await onSaved();
+      setEditing(false);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Ошибка");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (editing) {
+    return (
+      <form onSubmit={save} className="panel space-y-3 p-4">
+        <h3 className="font-display text-lg font-bold">Презентация и кратко по теме</h3>
+        <div>
+          <label className="label" htmlFor="slides-url">
+            Ссылка на презентацию
+          </label>
+          <input
+            id="slides-url"
+            className="input"
+            inputMode="url"
+            placeholder="https://claude.ai/artifact/…"
+            value={slidesUrl}
+            onChange={(e) => setSlidesUrl(e.target.value)}
+          />
+        </div>
+        <div>
+          <label className="label" htmlFor="summary">
+            Кратко по-русски
+          </label>
+          <textarea
+            id="summary"
+            className="input min-h-40 py-2.5 leading-relaxed"
+            placeholder={"- Первый пункт\n- Второй пункт"}
+            value={summary}
+            onChange={(e) => setSummary(e.target.value)}
+          />
+        </div>
+        <div>
+          <label className="label" htmlFor="summary-tj">
+            Кратко по-таджикски
+          </label>
+          <textarea
+            id="summary-tj"
+            lang="tg"
+            className="input min-h-40 py-2.5 leading-relaxed"
+            value={summaryTj}
+            onChange={(e) => setSummaryTj(e.target.value)}
+          />
+        </div>
+        <p className="text-sm text-muted">Каждая строка с «- » в начале — отдельный пункт. Пустая ссылка — без презентации.</p>
+        <ErrorText>{error}</ErrorText>
+        <div className="flex gap-2">
+          <button className="btn btn-primary btn-sm" disabled={busy}>
+            {busy && <Spinner />} Сохранить
+          </button>
+          <button
+            type="button"
+            className="btn btn-soft btn-sm"
+            onClick={() => {
+              setEditing(false);
+              setSlidesUrl(topic.slidesUrl ?? "");
+              setSummary(topic.summary);
+              setSummaryTj(topic.summaryTj);
+              setError("");
+            }}
+          >
+            Отмена
+          </button>
+        </div>
+      </form>
+    );
+  }
+
+  if (empty) {
+    return (
+      <div className="flex flex-wrap items-center gap-3 rounded-2xl border-[1.5px] border-dashed border-line px-4 py-3">
+        <SlidesIcon className="size-5 text-muted" />
+        <p className="flex-1 text-[15px] text-muted">У темы нет презентации и краткого содержания.</p>
+        <button className="btn btn-soft btn-sm" onClick={() => setEditing(true)}>
+          <PlusIcon className="size-4" /> Добавить
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <details className="panel group p-4">
+      <summary className="flex cursor-pointer list-none flex-wrap items-center gap-3">
+        <SlidesIcon className="size-5 text-cobalt" />
+        <span className="flex-1 font-display text-lg font-bold">Презентация и кратко</span>
+        <span className="text-sm font-semibold text-cobalt group-open:hidden">Показать</span>
+        <span className="hidden text-sm font-semibold text-cobalt group-open:inline">Скрыть</span>
+      </summary>
+      <div className="mt-3 space-y-4">
+        {topic.slidesUrl && (
+          <a href={topic.slidesUrl} target="_blank" rel="noreferrer" className="btn btn-soft btn-sm w-fit">
+            <ExternalIcon className="size-4" /> Открыть презентацию
+          </a>
+        )}
+        {topic.summary && <TopicSummary text={topic.summary} className="text-[15px]" />}
+        {topic.summaryTj && (
+          <div className="border-t border-line pt-3">
+            <p className="mb-2 text-[13px] font-bold uppercase tracking-wide text-muted">По-таджикски</p>
+            <TopicSummary text={topic.summaryTj} lang="tg" className="text-[15px]" />
+          </div>
+        )}
+        <button className="btn btn-soft btn-sm" onClick={() => setEditing(true)}>
+          Изменить
+        </button>
+      </div>
+    </details>
   );
 }
 

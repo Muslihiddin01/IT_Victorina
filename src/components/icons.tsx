@@ -138,3 +138,25 @@ export function InfoIcon({ className = "size-5" }: Props) {
     </svg>
   );
 }
+
+// Презентация: экран на подставке
+export function SlidesIcon({ className = "size-5" }: Props) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M3 4h18" />
+      <path d="M5 4v10h14V4" />
+      <path d="M12 14v3M8 20l4-3 4 3" />
+    </svg>
+  );
+}
+
+// Открывается в новой вкладке
+export function ExternalIcon({ className = "size-5" }: Props) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M14 4h6v6" />
+      <path d="M20 4l-9 9" />
+      <path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
+    </svg>
+  );
+}
