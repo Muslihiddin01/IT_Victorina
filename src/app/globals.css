@@ -112,6 +112,7 @@ body {
     background: #fff;
     font-size: 1rem;
     color: var(--color-ink);
+    caret-color: var(--color-cobalt);
     transition:
       border-color 120ms,
       box-shadow 120ms;
@@ -119,10 +120,14 @@ body {
   .input::placeholder {
     color: #94a0b8;
   }
+  .input:hover:not(:focus):not(:disabled) {
+    border-color: var(--color-key-edge);
+  }
+  /* Фокус — одна аккуратная рамка: синяя граница и тонкое мягкое свечение вплотную к ней */
   .input:focus {
     outline: none;
     border-color: var(--color-cobalt);
-    box-shadow: 0 0 0 4px var(--color-cobalt-soft);
+    box-shadow: 0 0 0 3px rgb(47 84 235 / 0.16);
   }
 
   .label {
@@ -476,7 +481,9 @@ textarea.code-area::placeholder {
   color: #aab6d3;
 }
 
-:focus-visible {
+/* Рамка фокуса с клавиатуры. У полей ввода и редактора кода своя подсветка (.input:focus, .code-editor) —
+   без этого исключения на них рисовались сразу две рамки с белым зазором между ними */
+:focus-visible:not(.input):not(.code-area) {
   outline: 3px solid #8ea6ff;
   outline-offset: 3px;
 }
@@ -509,14 +516,14 @@ textarea.code-area::placeholder {
   /* Страница входа: мягкий свет сверху, точечная сетка и клавиши-призраки, которые медленно плавают на фоне */
   .login-bg {
     background:
-      radial-gradient(70rem 40rem at 12% -12%, rgb(255 255 255 / 0.2), transparent 60%),
+      radial-gradient(70rem 40rem at 50% -18%, rgb(255 255 255 / 0.2), transparent 60%),
       radial-gradient(60rem 36rem at 105% 115%, rgb(12 26 120 / 0.55), transparent 60%),
       var(--color-cobalt);
   }
   .login-dots {
     background-image: radial-gradient(rgb(255 255 255 / 0.14) 1px, transparent 1.3px);
     background-size: 24px 24px;
-    mask-image: radial-gradient(ellipse 85% 65% at 25% 0%, #000 15%, transparent 75%);
+    mask-image: radial-gradient(ellipse 85% 65% at 50% 0%, #000 15%, transparent 75%);
   }
   .login-ghost {
     position: absolute;
