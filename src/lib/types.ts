@@ -123,8 +123,8 @@ export type MyJournal = {
   js: Record<string, number>; // тема → решено задач
 };
 
-// quiz — обычный тест с вопросами, typing — печатание на скорость
-export type RoomKind = "quiz" | "typing";
+// quiz — обычный тест с вопросами, typing — печатание на скорость, live — игра на доске (вопрос на экране учителя)
+export type RoomKind = "quiz" | "typing" | "live";
 
 export type RoomStatus = "waiting" | "running" | "finished";
 
@@ -138,6 +138,7 @@ export type Room = {
   topicIds: number[];
   kind: RoomKind;
   typingSec: number | null; // для печатания: 30 или 60 секунд
+  liveSec: number | null; // для игры на доске: секунд на один вопрос
   createdAt: number;
   startedAt: number | null;
   endsAt: number | null;
@@ -202,6 +203,56 @@ export type Translation = {
   topicTj?: string | null;
   textTj?: string | null;
   optionsTj?: string[] | null;
+};
+
+// Игра на доске: этапы одного вопроса и всей игры (см. src/lib/live.ts)
+export type LivePhase = "lobby" | "ready" | "question" | "reveal" | "board" | "podium";
+
+// Вопрос игры. correct и пояснение приходят только после конца времени.
+export type LiveQuestion = Translation & {
+  n: number;
+  topic: string;
+  text: string;
+  options: string[];
+  correct: number | null;
+  explanation: string;
+  explanationTj: string;
+};
+
+export type LiveCommon = {
+  roomId: string;
+  title: string;
+  code: string;
+  phase: LivePhase;
+  n: number; // номер текущего вопроса (0 — игра не началась)
+  total: number;
+  sec: number; // секунд на ответ
+  readAt: number | null; // с этого момента можно отвечать
+  endsAt: number | null; // время на ответ заканчивается
+  joined: number;
+  answered: number; // сколько ответили на текущий вопрос
+  serverNow: number;
+};
+
+export type LivePlayer = { name: string; score: number; correct: number; place: number; gained: number };
+
+// Доска учителя
+export type LiveBoard = LiveCommon & {
+  question: LiveQuestion | null;
+  counts: number[] | null; // сколько выбрали каждый вариант (после конца времени)
+  players: LivePlayer[]; // лучшие сверху
+  boardTop: number;
+};
+
+// Телефон ученика
+export type LiveMe = LiveCommon & {
+  question: LiveQuestion | null;
+  myChoice: number | null;
+  myPoints: number | null; // очки за этот вопрос (после конца времени)
+  myCorrect: boolean | null;
+  score: number;
+  correctCount: number;
+  place: number | null;
 };
 
 // Вопрос в том виде, в каком его получает ученик (без правильного ответа!)

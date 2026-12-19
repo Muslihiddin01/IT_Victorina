@@ -352,6 +352,30 @@ const RU = {
   journalTeacherNote:
     "Это страница ученика: здесь он видит свои оценки, рекорд печатания и темы JavaScript. Журнал группы — в панели учителя.",
   journalTeacherLink: "Открыть журнал группы",
+  // игра на доске
+  liveTitle: "Игра на доске",
+  liveIn: (name: string) => `Ты в игре, ${name}!`,
+  liveWatch: "Смотри на доску — игра скоро начнётся",
+  livePlayers: (n: number) => `В игре: ${n}`,
+  liveQuestionOf: (n: number, total: number) => `Вопрос ${n} из ${total}`,
+  liveRead: "Читай вопрос на доске",
+  liveChoose: "Выбери ответ",
+  liveAccepted: "Ответ принят!",
+  liveWaiting: (answered: number, joined: number) => `Ответили ${answered} из ${joined}`,
+  liveCorrect: "Верно!",
+  liveWrong: "Неверно",
+  liveTimeUp: "Время вышло",
+  liveRightAnswer: "Правильный ответ",
+  livePlace: (place: number, of: number) => `Ты на ${place} месте из ${of}`,
+  livePoints: (n: number) => {
+    const last = n % 10;
+    const word = n % 100 >= 11 && n % 100 <= 14 ? "очков" : last === 1 ? "очко" : last >= 2 && last <= 4 ? "очка" : "очков";
+    return `${n.toLocaleString("ru-RU")} ${word}`;
+  },
+  liveSeeBoard: "Смотри рейтинг на доске",
+  liveOver: "Игра окончена",
+  liveCorrectOf: (c: number, total: number) => `Верно: ${c} из ${total}`,
+  liveAnotherCode: "Ввести другой код",
 };
 
 // В таджикском после числа слово не меняется: 1 савол, 5 савол.
@@ -629,6 +653,25 @@ const TJ: typeof RU = {
   journalTeacherNote:
     "Ин саҳифаи хонанда аст: дар ин ҷо ӯ баҳоҳо, рекорди чоп ва мавзӯъҳои JavaScript-ро мебинад. Журнали гурӯҳ — дар панели муаллим.",
   journalTeacherLink: "Журнали гурӯҳро кушодан",
+  liveTitle: "Бозӣ дар тахта",
+  liveIn: (name) => `Ту дар бозӣ, ${name}!`,
+  liveWatch: "Ба тахта нигоҳ кун — бозӣ ба зудӣ оғоз мешавад",
+  livePlayers: (n) => `Дар бозӣ: ${n}`,
+  liveQuestionOf: (n, total) => `Саволи ${n} аз ${total}`,
+  liveRead: "Саволро дар тахта хон",
+  liveChoose: "Ҷавобро интихоб кун",
+  liveAccepted: "Ҷавоб қабул шуд!",
+  liveWaiting: (answered, joined) => `${answered} аз ${joined} ҷавоб доданд`,
+  liveCorrect: "Дуруст!",
+  liveWrong: "Нодуруст",
+  liveTimeUp: "Вақт тамом шуд",
+  liveRightAnswer: "Ҷавоби дуруст",
+  livePlace: (place, of) => `Ту дар ҷои ${place} аз ${of}`,
+  livePoints: (n) => `${n.toLocaleString("ru-RU")} хол`,
+  liveSeeBoard: "Рейтингро дар тахта бин",
+  liveOver: "Бозӣ тамом шуд",
+  liveCorrectOf: (c, total) => `Дуруст: ${c} аз ${total}`,
+  liveAnotherCode: "Рамзи дигар ворид кардан",
 };
 
 const TEXT = { ru: RU, tj: TJ };
@@ -690,6 +733,11 @@ const ERRORS_TJ: Record<string, string> = {
   "В выбранных темах нет вопросов. Скажите учителю": "Дар мавзӯъҳои интихобшуда савол нест. Ба муаллим гӯед",
   "Время теста вышло": "Вақти тест тамом шуд",
   "Тест ещё не начат": "Тест ҳанӯз оғоз нашудааст",
+  "Этот вопрос уже закрыт": "Ин савол аллакай пӯшида шуд",
+  "Ещё рано — читай вопрос на доске": "Ҳоло барвақт аст — саволро дар тахта хон",
+  "Ты уже ответил на этот вопрос": "Ту ба ин савол аллакай ҷавоб додӣ",
+  "Это игра на доске": "Ин бозӣ дар тахта аст",
+  "Это не игра на доске": "Ин бозӣ дар тахта нест",
   [RU.signInFailed]: TJ.signInFailed,
   [RU.sendFailed]: TJ.sendFailed,
   [RU.reLogin]: TJ.reLogin,

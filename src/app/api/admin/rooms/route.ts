@@ -1,6 +1,8 @@
 import { requireUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { HttpError, json, readJson, route } from "@/lib/http";
+import { isLiveSeconds } from "@/lib/live";
+import { LIVE_MAX_QUESTIONS } from "@/lib/live-config";
 import { finishExpiredRooms, generateCode, mapRoom, OLD_ROOM_DAYS, ROOM_COLUMNS } from "@/lib/rooms";
 import { isTypingSeconds } from "@/lib/typing";
 
@@ -29,6 +31,7 @@ type NewRoom = {
   topicIds?: number[];
   kind?: string;
   typingSec?: number;
+  liveSec?: number;
 };
 
 // POST /api/admin/rooms — создать комнату (тест ещё не начался)
@@ -49,11 +52,17 @@ export const POST = route(async (req) => {
     return json({ id: row.id, code }, 201);
   }
 
-  const title = body.title?.trim().slice(0, 120) || "Тест";
-  const durationMin = Math.round(Number(body.durationMin));
+  const live = body.kind === "live";
+  const title = body.title?.trim().slice(0, 120) || (live ? "Игра" : "Тест");
+  // У игры нет общего времени: учитель ведёт её сам, а время задаётся на каждый вопрос
+  const durationMin = live ? 1 : Math.round(Number(body.durationMin));
   const questionCount = Math.round(Number(body.questionCount));
+  if (live && !isLiveSeconds(body.liveSec)) throw new HttpError(400, "Время на вопрос — 10, 20 или 30 секунд");
   if (!(durationMin >= 1 && durationMin <= 180)) throw new HttpError(400, "Время теста — от 1 до 180 минут");
-  if (!(questionCount >= 1 && questionCount <= 100)) throw new HttpError(400, "Вопросов — от 1 до 100");
+  const maxQuestions = live ? LIVE_MAX_QUESTIONS : 100;
+  if (!(questionCount >= 1 && questionCount <= maxQuestions)) {
+    throw new HttpError(400, `Вопросов — от 1 до ${maxQuestions}`);
+  }
 
   const db = await getDb();
   const topics = await db.query<{ id: number; count: number }>(
@@ -66,9 +75,12 @@ export const POST = route(async (req) => {
 
   const code = await generateCode(db);
   const [row] = await db.query<{ id: string }>(
-    `INSERT INTO rooms (code, title, duration_min, question_count, topic_ids)
-     VALUES ($1, $2, $3::int, $4::int, $5::text::jsonb) RETURNING id`,
-    [code, title, durationMin, Math.min(questionCount, available), JSON.stringify(requested)],
+    `INSERT INTO rooms (code, title, duration_min, question_count, topic_ids, kind, live_sec)
+     VALUES ($1, $2, $3::int, $4::int, $5::text::jsonb, $6, $7::int) RETURNING id`,
+    [
+      code, title, durationMin, Math.min(questionCount, available), JSON.stringify(requested),
+      live ? "live" : "quiz", live ? body.liveSec : null,
+    ],
   );
   return json({ id: row.id, code }, 201);
 });

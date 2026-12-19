@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { CheckIcon, DownloadIcon, LeaveIcon, PlusIcon, TrashIcon, UsersIcon, WifiIcon } from "@/components/icons";
 import { GradeBadge, GradesEditor, useGrades } from "@/components/grades";
@@ -12,6 +12,8 @@ import { ErrorText, Keycaps, Spinner } from "@/components/ui";
 import { GRADE_KEYS, gradeOf } from "@/lib/grades";
 import { api, formatClock, formatSeconds, formatTimer, plural } from "@/lib/client";
 import { deadlineOf, type Participant, type RoomDetail, type RoomQuestion } from "@/lib/types";
+
+import { LiveBoardScreen } from "./live-board";
 
 const LETTERS = ["А", "Б", "В", "Г", "Д", "Е"];
 
@@ -24,6 +26,8 @@ export function RoomView() {
 function RoomScreen({ id }: { id: string }) {
   const router = useRouter();
   const [data, setData] = useState<RoomDetail | null>(null);
+  // Игру на доске ведёт свой экран со своим опросом сервера — здесь комнату больше не спрашиваем
+  const live = useRef(false);
   const [offset, setOffset] = useState(0);
   const [now, setNow] = useState(0);
   const [error, setError] = useState("");
@@ -34,6 +38,7 @@ function RoomScreen({ id }: { id: string }) {
   const load = useCallback(async () => {
     try {
       const detail = await api<RoomDetail>(`/api/admin/rooms/${id}`);
+      live.current = detail.room.kind === "live";
       setData(detail);
       setOffset(detail.serverNow - Date.now());
       // Без этого первые полсекунды таймер показывал огромное число, а строки мигали жёлтым
@@ -49,11 +54,11 @@ function RoomScreen({ id }: { id: string }) {
   useEffect(() => {
     const first = setTimeout(load, 0);
     const poll = setInterval(() => {
-      if (!document.hidden) load();
+      if (!document.hidden && !live.current) load();
     }, 2000);
     const tick = setInterval(() => setNow(Date.now()), 500);
     const onVisible = () => {
-      if (!document.hidden) load();
+      if (!document.hidden && !live.current) load();
     };
     document.addEventListener("visibilitychange", onVisible);
     return () => {
@@ -66,7 +71,7 @@ function RoomScreen({ id }: { id: string }) {
 
   // Вопросы игры (с правильными ответами) скачиваем один раз, когда тест начался
   const [questions, setQuestions] = useState<RoomQuestion[] | null>(null);
-  const started = data !== null && data.room.status !== "waiting" && data.room.kind !== "typing";
+  const started = data !== null && data.room.status !== "waiting" && data.room.kind === "quiz";
   useEffect(() => {
     if (!started || questions) return;
     api<{ questions: RoomQuestion[] }>(`/api/admin/rooms/${id}/questions`)
@@ -105,6 +110,10 @@ function RoomScreen({ id }: { id: string }) {
 
   if (!data) {
     return error ? <ErrorText>{error}</ErrorText> : <Spinner className="size-6 text-cobalt" />;
+  }
+
+  if (data.room.kind === "live") {
+    return <LiveBoardScreen room={data.room} />;
   }
 
   const { room, participants, typingGoal } = data;

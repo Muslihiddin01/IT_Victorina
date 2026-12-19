@@ -1,6 +1,7 @@
 import { requireUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { HttpError, json, readJson, route } from "@/lib/http";
+import { finishLive, loadLive, nextStep, openQuestion } from "@/lib/live";
 import { jsonOrNull } from "@/lib/questions";
 import { getParticipants, getRoom, pickQuestions } from "@/lib/rooms";
 import { goalAt } from "@/lib/typing-goals";
@@ -21,12 +22,20 @@ export const GET = route(async (req, { id }) => {
   return json(detail);
 });
 
-// PATCH /api/admin/rooms/:id — { action: "start" }, { action: "finish" } или { action: "extend", minutes }
+// PATCH /api/admin/rooms/:id — { action: "start" }, { action: "finish" }, { action: "extend", minutes }
+// или (игра на доске) { action: "next", n, phase } — «Дальше»
 export const PATCH = route(async (req, { id }) => {
   await requireUser(req, "admin");
-  const { action, minutes } = await readJson<{ action?: string; minutes?: number }>(req);
+  const { action, minutes, n, phase } = await readJson<{ action?: string; minutes?: number; n?: number; phase?: string }>(
+    req,
+  );
   const db = await getDb();
   const room = await getRoom(db, id);
+
+  if (action === "next") {
+    await nextStep(db, await loadLive(db, room), { n, phase });
+    return json({ ok: true });
+  }
 
   // Печатание: вопросов нет, время у каждого ученика своё (с первой буквы), поэтому ends_at не нужен.
   // Комната открыта, пока учитель не нажмёт «Завершить».
@@ -62,19 +71,21 @@ export const PATCH = route(async (req, { id }) => {
           ],
         );
       }
+      // У игры на доске общего времени нет (ends_at пустой): сразу открываем первый вопрос
       await tx.query(
         `UPDATE rooms SET status = 'running', question_count = $2::int, started_at = now(),
-                ends_at = now() + make_interval(mins => duration_min)
+                ends_at = CASE WHEN kind = 'live' THEN NULL ELSE now() + make_interval(mins => duration_min) END
           WHERE id = $1::uuid`,
         [room.id, questions.length],
       );
+      if (room.kind === "live") await openQuestion(tx, room.id, 1);
     });
     return json({ ok: true });
   }
 
   // Продлить тест для всех. Если время уже вышло, добавляем минуты от текущего момента.
   if (action === "extend") {
-    if (room.kind === "typing") throw new HttpError(400, "У печатания нет общего времени");
+    if (room.kind !== "quiz") throw new HttpError(400, "У этой комнаты нет общего времени");
     const add = Math.round(Number(minutes));
     if (!(add >= 1 && add <= 60)) throw new HttpError(400, "Продлить можно на 1–60 минут");
     const rows = await db.query(
@@ -88,6 +99,10 @@ export const PATCH = route(async (req, { id }) => {
 
   if (action === "finish") {
     if (room.status === "finished") return json({ ok: true });
+    if (room.kind === "live") {
+      await finishLive(db, room.id);
+      return json({ ok: true });
+    }
     await db.query("UPDATE rooms SET status = 'finished', finished_at = now() WHERE id = $1::uuid", [room.id]);
     return json({ ok: true });
   }

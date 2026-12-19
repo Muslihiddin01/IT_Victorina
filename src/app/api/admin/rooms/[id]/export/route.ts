@@ -40,6 +40,7 @@ export const GET = route(async (req, { id }) => {
   const participants = await getParticipants(db, room.id);
   const g = thresholds(new URL(req.url));
   if (room.kind === "typing") return typingFile(room, participants, await goalAt(db, room.startedAt));
+  if (room.kind === "live") return liveFile(room, participants);
 
   const grade = (part: number) => gradeOf(part, g);
   const last = Math.max(FIRST, FIRST + participants.length - 1);
@@ -114,6 +115,27 @@ function download(file: Uint8Array, room: Room, date: string) {
       "Cache-Control": "no-store",
     },
   });
+}
+
+// Игра на доске: место, очки и сколько верных ответов (лучшие сверху)
+function liveFile(room: Room, participants: Participant[]) {
+  const date = new Intl.DateTimeFormat("ru-RU", { timeZone: TZ }).format(room.createdAt);
+  const sorted = [...participants].sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
+  const rows: Cell[][] = [
+    [{ value: `Игра: ${room.title}`, style: STYLE.title }],
+    [`Комната ${room.code} · ${date} · вопросов: ${room.questionCount} · ${room.liveSec ?? 20} секунд на вопрос`],
+    [],
+    ["Место", "Имя", "Логин", "Очки", "Верно", "Из"].map((title) => ({ value: title, style: STYLE.header })),
+    ...sorted.map((p, i): Cell[] => [
+      { value: i + 1, style: STYLE.center },
+      p.name,
+      p.login,
+      { value: p.score ?? 0, style: STYLE.bold },
+      p.answered ?? 0,
+      room.questionCount,
+    ]),
+  ];
+  return download(buildXlsx({ name: "Игра", rows, widths: [8, 28, 16, 10, 9, 7] }), room, date);
 }
 
 // Печатание на скорость: у каждого ученика — слов в минуту (лучшие сверху)

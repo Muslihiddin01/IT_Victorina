@@ -8,6 +8,7 @@ import { ErrorText, Spinner } from "@/components/ui";
 import { api, formatDate, plural } from "@/lib/client";
 import { byMonth, monthTitle } from "@/lib/months";
 import type { Room, RoomKind, Topic } from "@/lib/types";
+import { LIVE_MAX_QUESTIONS, LIVE_SECONDS } from "@/lib/live-config";
 import { TYPING_SECONDS, type TypingSeconds } from "@/lib/typing";
 
 const DURATIONS = [10, 20, 30];
@@ -94,6 +95,9 @@ function RoomList({ rooms }: { rooms: Room[] }) {
                 {room.kind === "typing" && (
                   <span className="mr-2 rounded-md bg-cobalt-soft px-1.5 py-0.5 text-xs font-bold text-cobalt">Печатание</span>
                 )}
+                {room.kind === "live" && (
+                  <span className="mr-2 rounded-md bg-sun-soft px-1.5 py-0.5 text-xs font-bold text-[#7a4f00]">Игра</span>
+                )}
                 {room.title}
               </span>
               <span className="block text-sm text-muted">
@@ -114,6 +118,7 @@ function RoomList({ rooms }: { rooms: Room[] }) {
 function NewRoom({ topics }: { topics: Topic[] }) {
   const [kind, setKind] = useState<RoomKind>("quiz");
   const [typingSec, setTypingSec] = useState<TypingSeconds>(60);
+  const [liveSec, setLiveSec] = useState<number>(20);
   const [title, setTitle] = useState("Тест по пройденным темам");
   // Числа храним как текст: так поле можно очистить и спокойно ввести своё значение
   const [durationText, setDurationText] = useState("10");
@@ -151,16 +156,20 @@ function NewRoom({ topics }: { topics: Topic[] }) {
       }
       return;
     }
-    if (duration < 1 || duration > 180) return setError("Время теста — от 1 до 180 минут");
-    if (count < 1 || count > 100) return setError("Вопросов в тесте — от 1 до 100");
+    const live = kind === "live";
+    if (!live && (duration < 1 || duration > 180)) return setError("Время теста — от 1 до 180 минут");
+    const max = live ? LIVE_MAX_QUESTIONS : 100;
+    if (count < 1 || count > max) return setError(`Вопросов — от 1 до ${max}`);
     setBusy(true);
     setError("");
     try {
       const room = await api<{ id: string }>("/api/admin/rooms", {
         method: "POST",
         body: {
+          kind,
           title,
           durationMin: duration,
+          liveSec,
           questionCount: count,
           topicIds: chosen,
         },
@@ -176,10 +185,11 @@ function NewRoom({ topics }: { topics: Topic[] }) {
     <form onSubmit={create} className="panel h-fit space-y-5 p-5">
       <h1 className="font-display text-xl font-bold">Новая комната</h1>
 
-      <div className="grid grid-cols-2 gap-1 rounded-2xl bg-line/70 p-1">
+      <div className="grid grid-cols-3 gap-1 rounded-2xl bg-line/70 p-1">
         {(
           [
-            ["quiz", "Тест с вопросами"],
+            ["quiz", "Тест"],
+            ["live", "Игра на доске"],
             ["typing", "Печатание"],
           ] as const
         ).map(([value, label]) => (
@@ -189,9 +199,16 @@ function NewRoom({ topics }: { topics: Topic[] }) {
             aria-pressed={kind === value}
             onClick={() => {
               setKind(value);
-              setTitle(value === "typing" ? "Печатание на скорость" : "Тест по пройденным темам");
+              setTitle(
+                value === "typing"
+                  ? "Печатание на скорость"
+                  : value === "live"
+                    ? "Игра по пройденным темам"
+                    : "Тест по пройденным темам",
+              );
+              setCountText(value === "live" ? "10" : "20");
             }}
-            className={`rounded-xl px-3 py-2 text-[15px] transition ${
+            className={`rounded-xl px-2 py-2 text-[15px] leading-tight transition ${
               kind === value
                 ? "bg-white font-bold text-ink shadow-[0_2px_0_var(--color-line)]"
                 : "font-semibold text-muted hover:text-ink"
@@ -233,6 +250,30 @@ function NewRoom({ topics }: { topics: Topic[] }) {
         </>
       ) : (
         <>
+          {kind === "live" ? (
+            <>
+              <fieldset>
+                <legend className="label">Время на один вопрос</legend>
+                <div className="grid grid-cols-3 gap-2">
+                  {LIVE_SECONDS.map((value) => (
+                    <button
+                      type="button"
+                      key={value}
+                      onClick={() => setLiveSec(value)}
+                      className={`btn btn-sm !min-h-11 ${liveSec === value ? "btn-primary" : "btn-soft"}`}
+                    >
+                      {value} сек
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+              <p className="text-[15px] leading-relaxed text-muted">
+                Вопрос показывается на доске (выведите комнату на проектор), ученики отвечают с телефонов. Кто
+                ответил верно и быстрее, получает больше очков. После каждого вопроса — правильный ответ и рейтинг,
+                в конце — пьедестал. Играет музыка — подключите колонки. В журнал игра не идёт.
+              </p>
+            </>
+          ) : (
           <fieldset>
             <legend className="label">Время на тест</legend>
             <div className="grid grid-cols-4 gap-2">
@@ -264,10 +305,11 @@ function NewRoom({ topics }: { topics: Topic[] }) {
               </div>
             )}
           </fieldset>
+          )}
 
           <div>
             <label className="label" htmlFor="count">
-              Вопросов в тесте
+              {kind === "live" ? "Вопросов в игре" : "Вопросов в тесте"}
             </label>
             <NumberInput id="count" value={countText} onChange={setCountText} />
           </div>
@@ -319,8 +361,8 @@ function NewRoom({ topics }: { topics: Topic[] }) {
       )}
 
       <ErrorText>{error}</ErrorText>
-      <button className="btn btn-primary w-full" disabled={busy || (kind === "quiz" && available === 0)}>
-        {busy ? <Spinner /> : null} Создать комнату
+      <button className="btn btn-primary w-full" disabled={busy || (kind !== "typing" && available === 0)}>
+        {busy ? <Spinner /> : null} {kind === "live" ? "Создать игру" : "Создать комнату"}
       </button>
     </form>
   );

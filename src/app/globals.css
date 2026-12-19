@@ -579,4 +579,46 @@ textarea.code-area::placeholder {
       animation: none;
     }
   }
+
+  /* Игра на доске: тёмно-синий фон для проектора — на нём лучше видны цветные варианты ответа */
+  .live-bg {
+    background:
+      radial-gradient(70rem 40rem at 50% -20%, rgb(255 255 255 / 0.16), transparent 60%),
+      radial-gradient(60rem 40rem at 100% 120%, rgb(8 16 80 / 0.6), transparent 60%),
+      #2443d6;
+  }
+  .live-ghost-btn {
+    background: rgb(255 255 255 / 0.12);
+    color: #fff;
+    border: 1.5px solid rgb(255 255 255 / 0.25);
+  }
+  .live-ghost-btn:hover {
+    background: rgb(255 255 255 / 0.2);
+  }
+  /* Имя игрока, строка рейтинга — «выпрыгивают» */
+  .live-pop {
+    animation: live-pop 0.45s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+  }
+  @keyframes live-pop {
+    from {
+      opacity: 0;
+      transform: scale(0.6);
+    }
+  }
+  /* Пьедестал поднимается снизу: третье место, второе, первое */
+  .live-rise {
+    animation: live-rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  @keyframes live-rise {
+    from {
+      opacity: 0;
+      transform: translateY(60px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .live-pop,
+    .live-rise {
+      animation: none;
+    }
+  }
 }

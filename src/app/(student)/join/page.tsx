@@ -54,9 +54,10 @@ function JoinForm({ me }: { me: Me }) {
       });
       // Печатание на скорость — своя страница, без офлайн-режима: открываем её здесь же, шапка остаётся.
       // Next не закрывает эту страницу, а прячет — очищаем форму вместе с переходом, чтобы потом она была пустой.
-      if (room.kind === "typing") {
+      // Игра на доске — тоже своя страница: вопрос на доске, а здесь только кнопки ответов
+      if (room.kind === "typing" || room.kind === "live") {
         startTransition(() => {
-          router.push(`/typing?room=${room.roomId}`);
+          router.push(room.kind === "live" ? `/live?room=${room.roomId}` : `/typing?room=${room.roomId}`);
           setCode("");
           setBusy(false);
         });

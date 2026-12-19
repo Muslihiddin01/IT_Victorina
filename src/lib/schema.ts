@@ -120,6 +120,28 @@ export const SCHEMA = [
   `ALTER TABLE questions ADD COLUMN IF NOT EXISTS image text`,
   `ALTER TABLE room_questions ADD COLUMN IF NOT EXISTS image text`,
 
+  // Игра на доске: вопрос на экране учителя, ученики отвечают с телефонов. Учитель ведёт игру кнопкой «Дальше».
+  // live_n — текущий вопрос, live_phase — 'question' или 'board' (таблица лидеров),
+  // q_started_at — с этого момента можно отвечать, q_ends_at — время на ответ вышло.
+  `ALTER TABLE rooms ADD COLUMN IF NOT EXISTS live_sec int`,
+  `ALTER TABLE rooms ADD COLUMN IF NOT EXISTS live_n int NOT NULL DEFAULT 0`,
+  `ALTER TABLE rooms ADD COLUMN IF NOT EXISTS live_phase text NOT NULL DEFAULT 'question'`,
+  `ALTER TABLE rooms ADD COLUMN IF NOT EXISTS q_started_at timestamptz`,
+  `ALTER TABLE rooms ADD COLUMN IF NOT EXISTS q_ends_at timestamptz`,
+  // Ответы в игре: один на вопрос, очки за скорость (1000 → 500), неверный — 0
+  `CREATE TABLE IF NOT EXISTS live_answers (
+    participant_id uuid NOT NULL REFERENCES participants(id) ON DELETE CASCADE,
+    room_id uuid NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
+    n int NOT NULL,
+    choice int NOT NULL,
+    ms int NOT NULL,
+    points int NOT NULL,
+    correct boolean NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (participant_id, n)
+  )`,
+  `CREATE INDEX IF NOT EXISTS live_answers_room ON live_answers (room_id, n)`,
+
   // Комната «Печатание на скорость»: вместо вопросов — английские слова на 30 или 60 секунд.
   // Результат ученика — слов в минуту (wpm).
   `ALTER TABLE rooms ADD COLUMN IF NOT EXISTS kind text NOT NULL DEFAULT 'quiz'`,

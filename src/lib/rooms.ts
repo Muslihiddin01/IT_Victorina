@@ -92,6 +92,7 @@ type RoomRow = {
   topic_ids: number[];
   kind: Room["kind"];
   typing_sec: number | null;
+  live_sec: number | null;
   created_at: Date;
   started_at: Date | null;
   ends_at: Date | null;
@@ -100,7 +101,7 @@ type RoomRow = {
   submitted?: number;
 };
 
-export const ROOM_COLUMNS = `r.id, r.code, r.title, r.status, r.duration_min, r.question_count, r.topic_ids, r.kind, r.typing_sec,
+export const ROOM_COLUMNS = `r.id, r.code, r.title, r.status, r.duration_min, r.question_count, r.topic_ids, r.kind, r.typing_sec, r.live_sec,
   r.created_at, r.started_at, r.ends_at, r.finished_at,
   (SELECT count(*)::int FROM participants p WHERE p.room_id = r.id) AS participants,
   (SELECT count(*)::int FROM participants p WHERE p.room_id = r.id AND p.submitted_at IS NOT NULL) AS submitted`;
@@ -116,6 +117,7 @@ export function mapRoom(row: RoomRow): Room {
     topicIds: row.topic_ids ?? [],
     kind: row.kind ?? "quiz",
     typingSec: row.typing_sec,
+    liveSec: row.live_sec ?? null,
     createdAt: ms(row.created_at)!,
     startedAt: ms(row.started_at),
     endsAt: ms(row.ends_at),
@@ -136,6 +138,8 @@ export const FINISH_GRACE_SEC = 30;
 // - все вошедшие ученики сдали — через FINISH_GRACE_SEC после последней сдачи (вдруг кто-то ещё входит по коду);
 // - кто-то так и не начал или ушёл — через TYPING_MAX_MIN минут после старта плюс время самого печатания.
 export const TYPING_MAX_MIN = 5;
+// Игру на доске ведёт учитель кнопкой «Дальше». Забытую игру закрываем через LIVE_MAX_HOURS часа после старта.
+export const LIVE_MAX_HOURS = 3;
 // Ученики спрашивают состояние комнаты каждые 2 секунды — проверять сроки на каждый запрос незачем,
 // хватает раза в 2 секунды на один сервер
 let lastFinishCheck = 0;
@@ -143,7 +147,7 @@ let lastFinishCheck = 0;
 export async function finishExpiredRooms(db: Db) {
   if (Date.now() - lastFinishCheck < 2000) return;
   lastFinishCheck = Date.now();
-  // 1) Время теста вышло (+ FINISH_GRACE_SEC) — завершаем тем моментом.
+  // 1) Время теста вышло (+ FINISH_GRACE_SEC) — завершаем тем моментом. У игры на доске ends_at нет.
   // 2) Печатание: все сдали (и прошло FINISH_GRACE_SEC) или прошло TYPING_MAX_MIN минут — завершаем сейчас.
   // 3) Комнату, забытую больше чем на неделю (тест так и не начали), закрываем сейчас:
   //    код освобождается, а у учителя она уходит в «Старые комнаты».
@@ -160,8 +164,9 @@ export async function finishExpiredRooms(db: Db) {
                           AND NOT EXISTS (SELECT 1 FROM participants p WHERE p.room_id = r.id AND p.submitted_at IS NULL)
                           AND (SELECT max(p.submitted_at) FROM participants p WHERE p.room_id = r.id)
                               + make_interval(secs => $1::int) <= now())))
+             OR (r.status = 'running' AND r.kind = 'live' AND r.started_at < now() - make_interval(hours => $4::int))
              OR r.created_at < now() - make_interval(days => $2::int))`,
-    [FINISH_GRACE_SEC, OLD_ROOM_DAYS, TYPING_MAX_MIN],
+    [FINISH_GRACE_SEC, OLD_ROOM_DAYS, TYPING_MAX_MIN, LIVE_MAX_HOURS],
   );
 }
 

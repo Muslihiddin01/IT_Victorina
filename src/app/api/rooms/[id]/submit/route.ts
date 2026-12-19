@@ -15,6 +15,7 @@ type Body = {
 // POST /api/rooms/:id/submit — отправить ответы. Проверяем их здесь, на сервере.
 export const POST = route(async (req, { id }) => {
   const { db, room, participant } = await loadParticipant(req, id);
+  if (room.kind === "live") throw new HttpError(409, "Это игра на доске");
 
   // Уже отправлял (например, интернет моргнул и браузер повторил запрос) — отдаём тот же результат
   if (participant.submitted_at && room.kind !== "typing") {

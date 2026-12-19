@@ -40,7 +40,7 @@ export const GET = route(async (req, { id }) => {
     `SELECT r.id AS room_id, r.title, r.code, r.status, r.started_at, r.created_at,
             p.submitted_at, p.score, p.total, p.leaves, p.online_count, p.online_mode, r.kind, p.wpm
        FROM participants p JOIN rooms r ON r.id = p.room_id
-      WHERE p.user_id = $1::uuid AND r.status <> 'waiting'
+      WHERE p.user_id = $1::uuid AND r.status <> 'waiting' AND r.kind <> 'live'
       ORDER BY coalesce(r.started_at, r.created_at)`,
     [id],
   );
