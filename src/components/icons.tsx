@@ -176,3 +176,11 @@ export function PauseIcon({ className = "size-5" }: Props) {
     </svg>
   );
 }
+
+export function CrossIcon({ className = "size-5" }: Props) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M6 6l12 12M18 6 6 18" />
+    </svg>
+  );
+}

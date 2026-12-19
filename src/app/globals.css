@@ -604,6 +604,19 @@ textarea.code-area::placeholder {
     mask-image: radial-gradient(ellipse at center, black 30%, transparent 80%);
   }
   /* Матовое стекло: панели и кнопки поверх фона */
+  /* После ответа весь экран телефона окрашивается: верно — зелёный, неверно — красный, не успел — серый */
+  .live-tone {
+    transition: opacity 0.5s ease;
+  }
+  .live-tone-good {
+    background: radial-gradient(120% 75% at 50% 18%, #3ee0a0 0%, #10a96a 42%, #05553f 100%);
+  }
+  .live-tone-bad {
+    background: radial-gradient(120% 75% at 50% 18%, #ff8a94 0%, #e5364f 42%, #6e1530 100%);
+  }
+  .live-tone-none {
+    background: radial-gradient(120% 75% at 50% 18%, #8b93b8 0%, #4a5280 42%, #1c1f4a 100%);
+  }
   .live-glass {
     background: rgb(255 255 255 / 0.08);
     border: 1px solid rgb(255 255 255 / 0.16);
