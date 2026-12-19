@@ -142,6 +142,11 @@ export function LiveBoardScreen({ room }: { room: Room }) {
   return (
     <div className="live-bg fixed inset-0 z-50 flex flex-col overflow-y-auto text-white">
       <LiveBackdrop />
+      {/* Как у учеников: когда открыт правильный ответ, весь экран плавно становится зелёным */}
+      <div
+        className={`live-tone pointer-events-none fixed inset-0 ${phase === "reveal" ? "live-tone-good opacity-100" : "opacity-0"}`}
+        aria-hidden
+      />
       <TopBar data={data} room={room} sound={sound} />
       <main className="relative mx-auto flex w-full max-w-[1500px] flex-1 flex-col px-5 pb-6 sm:px-8">
         <ErrorText>{error}</ErrorText>
@@ -292,11 +297,17 @@ function TopBar({ data, room, sound }: { data: LiveBoard | null; room: Room; sou
       <Link href="/admin" className="live-chip hover:bg-white/20">
         ← Комнаты
       </Link>
-      {/* На узком экране название прячем — места мало, а на проекторе оно видно */}
-      <h1 className="hidden min-w-0 flex-1 truncate font-display text-lg font-bold text-white/90 lg:block">{room.title}</h1>
-      <span className="flex-1 lg:hidden" />
+      {inGame ? (
+        <span className="live-chip whitespace-nowrap !font-bold">
+          Вопрос {data.n} из {data.total}
+        </span>
+      ) : (
+        // На узком экране название прячем — места мало, а на проекторе оно видно
+        <h1 className="hidden min-w-0 truncate font-display text-lg font-bold text-white/90 lg:block">{room.title}</h1>
+      )}
+      <span className="flex-1" />
       {inGame && (
-        <span className="live-chip">
+        <span className="live-chip whitespace-nowrap">
           <UsersIcon className="size-4" /> {data.joined}
           <span className="mx-1 h-4 w-px bg-white/25" />
           Код <span className="font-display tracking-[0.2em]">{room.code}</span>
@@ -419,9 +430,6 @@ function QuestionHead({ data }: { data: LiveBoard }) {
   const done = Math.min(1, (data.n - 1) / Math.max(1, data.total));
   return (
     <div className="flex flex-wrap items-center justify-center gap-3 text-[clamp(15px,1.3vw,19px)] text-white/75">
-      <span className="live-chip !font-bold text-white">
-        Вопрос {data.n} из {data.total}
-      </span>
       <span className="h-1.5 w-28 overflow-hidden rounded-full bg-white/15" aria-hidden>
         <span className="block h-full rounded-full bg-white/70" style={{ width: `${done * 100}%` }} />
       </span>
@@ -466,6 +474,16 @@ function Ready({ data, readLeft }: { data: LiveBoard; readLeft: number }) {
 // Кольцо таймера: убывает плавно, в последние 5 секунд — жёлтое и пульсирует
 function TimerRing({ n, leftMs, total, reveal }: { n: number; leftMs: number; total: number; reveal: boolean }) {
   const part = reveal ? 0 : Math.min(1, leftMs / total);
+  if (reveal) {
+    return (
+      <span
+        className="live-pop grid size-[clamp(104px,11vw,156px)] flex-none place-items-center rounded-full bg-white/20 shadow-[0_20px_50px_-20px_rgb(0_0_0/0.5)] ring-[12px] ring-white/10"
+        aria-label="Правильный ответ"
+      >
+        <CheckIcon className="size-[45%]" />
+      </span>
+    );
+  }
   const left = Math.ceil(leftMs / 1000);
   const hurry = !reveal && left <= 5;
   return (
@@ -511,6 +529,8 @@ function QuestionView({
   const correct = reveal ? question.correct : null;
   const most = Math.max(1, ...(data.counts ?? [0]));
   const answeredPart = data.joined ? data.answered / data.joined : 0;
+  const rightCount = question.correct !== null ? (data.counts?.[question.correct] ?? 0) : 0;
+  const rightPart = data.joined ? rightCount / data.joined : 0;
 
   return (
     <div className="flex flex-1 flex-col gap-5 py-3">
@@ -522,13 +542,19 @@ function QuestionView({
         <div className="flex min-w-0 flex-1 justify-center">
           <QuestionImage id={question.image} className="!max-h-[28vh] !border-white/30" />
         </div>
-        <div className="live-glass w-[clamp(120px,12vw,170px)] flex-none rounded-[24px] px-4 py-4 text-center">
-          <p className="font-display text-[clamp(36px,4.4vw,60px)] font-bold tabular-nums leading-none">{data.answered}</p>
-          <p className="mt-1.5 text-white/70">ответили из {data.joined}</p>
+        <div
+          className={`w-[clamp(120px,12vw,170px)] flex-none rounded-[24px] px-4 py-4 text-center ${
+            reveal ? "live-pop bg-black/20 backdrop-blur-md" : "live-glass"
+          }`}
+        >
+          <p className="font-display text-[clamp(36px,4.4vw,60px)] font-bold tabular-nums leading-none">
+            {reveal ? rightCount : data.answered}
+          </p>
+          <p className="mt-1.5 text-white/80">{reveal ? `верно из ${data.joined}` : `ответили из ${data.joined}`}</p>
           <span className="mt-3 block h-1.5 overflow-hidden rounded-full bg-white/15" aria-hidden>
             <span
               className="block h-full rounded-full bg-white transition-[width] duration-500"
-              style={{ width: `${answeredPart * 100}%` }}
+              style={{ width: `${(reveal ? rightPart : answeredPart) * 100}%` }}
             />
           </span>
         </div>
@@ -543,7 +569,7 @@ function QuestionView({
             <li
               key={i}
               className={`live-tile relative flex min-h-[clamp(76px,12vh,140px)] items-center gap-4 overflow-hidden rounded-[26px] px-5 py-4 text-[clamp(18px,2.1vw,32px)] font-bold leading-snug transition-[opacity,transform,filter] duration-500 ${
-                correct !== null && !right ? "scale-[0.97] opacity-30 saturate-50" : ""
+                correct !== null && !right ? "scale-[0.97] opacity-35 saturate-[0.35]" : ""
               } ${right ? "live-right" : ""}`}
               style={
                 {
