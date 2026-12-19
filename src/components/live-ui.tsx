@@ -2,6 +2,8 @@
 
 import { useState, type CSSProperties } from "react";
 
+import { Snowfall } from "@/components/holiday";
+
 // Общие части «Игры на доске» — для доски учителя и телефона ученика.
 
 // Мягкие цветные пятна плавают за всем — фон «живой», но не отвлекает
@@ -12,6 +14,7 @@ export function LiveBackdrop() {
       <span className="live-blob right-[-12%] top-[10%] size-[38vw] bg-[#22c3ff] [animation-delay:-6s]" />
       <span className="live-blob bottom-[-20%] left-[25%] size-[42vw] bg-[#ff5fa2] [animation-delay:-12s]" />
       <span className="live-grid absolute inset-0" />
+      <Snowfall count={40} />
     </div>
   );
 }
