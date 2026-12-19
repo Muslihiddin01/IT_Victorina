@@ -701,6 +701,17 @@ textarea.code-area::placeholder {
       transform: translateY(14px);
     }
   }
+  /* Полоски и кольцо таймера: браузер двигает их сам, плавно (см. SmoothBar / SmoothRing) */
+  @keyframes live-bar {
+    from {
+      width: var(--from);
+    }
+  }
+  @keyframes live-ring {
+    from {
+      stroke-dashoffset: var(--from);
+    }
+  }
   .live-ghost-btn {
     background: rgb(255 255 255 / 0.12);
     color: #fff;

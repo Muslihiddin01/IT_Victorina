@@ -2,14 +2,15 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import { CountUp } from "@/components/count-up";
 import { CheckIcon, FlameIcon } from "@/components/icons";
+import { LiveBackdrop, nextOffset, SmoothBar } from "@/components/live-ui";
 import { useMe } from "@/components/student-shell";
 import { ErrorText, KeysLoader, PageLoader, Spinner } from "@/components/ui";
 import { api } from "@/lib/client";
-import { localize, RU_TEXT, useLang } from "@/lib/i18n";
+import { LangSwitch, localize, RU_TEXT, useLang } from "@/lib/i18n";
 import { LETTERS, OPTION_COLORS, streakBonus } from "@/lib/live-config";
 import type { LiveMe } from "@/lib/types";
 
@@ -20,42 +21,80 @@ export function LiveGame() {
   if (!me) return <PageLoader />;
   if (!roomId) {
     return (
-      <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-8">
-        <h1 className="font-display text-[28px] font-bold">{t.liveTitle}</h1>
-        <Link href="/join" className="btn btn-primary mt-6 w-full text-lg">
-          {t.liveAnotherCode}
-        </Link>
-      </div>
+      <Stage>
+        <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-8">
+          <h1 className="font-display text-[28px] font-bold">{t.liveTitle}</h1>
+          <Link href="/join" className="btn btn-white mt-6 w-full text-lg">
+            {t.liveAnotherCode}
+          </Link>
+        </div>
+      </Stage>
     );
   }
   // key — другая игра начинается с чистого листа
-  return <Game key={roomId} roomId={roomId} name={me.name} />;
+  return (
+    <Stage>
+      <Game key={roomId} roomId={roomId} name={me.name} />
+    </Stage>
+  );
+}
+
+// Телефон в игре выглядит так же, как доска учителя: тёмный цветной фон на весь экран, белый текст.
+// Меню ученика на время игры прячем — ничего не должно отвлекать.
+function Stage({ children }: { children: ReactNode }) {
+  return (
+    <div className="live-bg fixed inset-0 z-50 flex flex-col overflow-y-auto text-white">
+      <LiveBackdrop />
+      <header className="relative flex items-center justify-between gap-3 px-4 pt-3">
+        <span className="flex items-center gap-1.5" aria-hidden>
+          <span className="grid size-8 place-items-center rounded-[10px] bg-white font-display text-sm font-bold text-cobalt">
+            I
+          </span>
+          <span className="grid size-8 place-items-center rounded-[10px] bg-white font-display text-sm font-bold text-cobalt">
+            T
+          </span>
+        </span>
+        <LangSwitch tone="dark" />
+      </header>
+      <div className="relative flex flex-1 flex-col px-4">{children}</div>
+    </div>
+  );
 }
 
 function Game({ roomId, name }: { roomId: string; name: string }) {
   const { t, err, lang } = useLang();
   const [data, setData] = useState<LiveMe | null>(null);
-  const [offset, setOffset] = useState(0);
+  const [offset, setOffset] = useState<number | null>(null);
   const [now, setNow] = useState(0);
   const [error, setError] = useState("");
   const [sending, setSending] = useState<number | null>(null);
   const over = useRef(false);
 
-  const take = useCallback((next: LiveMe) => {
+  const take = useCallback((next: LiveMe, sentAt: number) => {
+    const gotAt = Date.now();
     setData(next);
-    setOffset(next.serverNow - Date.now());
-    setNow(Date.now());
+    setOffset((previous) => nextOffset(previous, next.serverNow, sentAt, gotAt));
+    setNow(gotAt);
     over.current = next.phase === "podium";
   }, []);
 
+  // Запрос к игре: заодно замеряем, когда отправили, — для точных часов
+  const request = useCallback(
+    async (init?: { method: "POST"; body: { n: number; choice: number } }) => {
+      const sentAt = Date.now();
+      take(await api<LiveMe>(`/api/rooms/${roomId}/live`, init), sentAt);
+    },
+    [roomId, take],
+  );
+
   const load = useCallback(async () => {
     try {
-      take(await api<LiveMe>(`/api/rooms/${roomId}/live`));
+      await request();
       setError("");
     } catch (e) {
       setError(e instanceof Error ? e.message : RU_TEXT.error);
     }
-  }, [roomId, take]);
+  }, [request]);
 
   // Телефон спрашивает раз в секунду. Игра окончена — больше не спрашиваем.
   useEffect(() => {
@@ -76,7 +115,7 @@ function Game({ roomId, name }: { roomId: string; name: string }) {
     setSending(choice);
     setError("");
     try {
-      take(await api<LiveMe>(`/api/rooms/${roomId}/live`, { method: "POST", body: { n: data.n, choice } }));
+      await request({ method: "POST", body: { n: data.n, choice } });
     } catch (e) {
       setError(e instanceof Error ? e.message : RU_TEXT.error);
       load();
@@ -97,22 +136,25 @@ function Game({ roomId, name }: { roomId: string; name: string }) {
     return error ? (
       <div className="mx-auto w-full max-w-sm py-8">
         <ErrorText>{err(error)}</ErrorText>
-        <Link href="/join" className="btn btn-primary mt-6 w-full">
+        <Link href="/join" className="btn btn-white mt-6 w-full">
           {t.liveAnotherCode}
         </Link>
       </div>
     ) : (
-      <PageLoader />
+      <div className="grid flex-1 place-items-center">
+        <Spinner className="size-8" />
+      </div>
     );
   }
 
   // Этап по часам: между опросами вопрос сам переходит от чтения к ответам
-  const serverNow = now + offset;
+  const serverNow = now + (offset ?? 0);
   let phase = data.phase;
   if (phase === "ready" || phase === "question") {
     phase = data.readAt !== null && serverNow < data.readAt ? "ready" : "question";
   }
-  const left = data.endsAt ? Math.max(0, Math.ceil((data.endsAt - serverNow) / 1000)) : 0;
+  const leftMs = data.endsAt ? Math.max(0, data.endsAt - serverNow) : 0;
+  const left = Math.ceil(leftMs / 1000);
   const readLeft = data.readAt ? Math.max(0, Math.ceil((data.readAt - serverNow) / 1000)) : 0;
   const question = data.question ? localize(data.question, lang) : null;
   const inGame = phase !== "lobby" && phase !== "podium";
@@ -123,10 +165,8 @@ function Game({ roomId, name }: { roomId: string; name: string }) {
     <div className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 py-4">
       {inGame && (
         <div className="flex items-center justify-between gap-3">
-          <span className="rounded-full bg-cobalt-soft px-3 py-1 font-bold text-cobalt">
-            {t.liveQuestionOf(data.n, data.total)}
-          </span>
-          <span className="font-display font-bold tabular-nums">
+          <span className="live-chip !font-bold">{t.liveQuestionOf(data.n, data.total)}</span>
+          <span className="font-display text-lg font-bold tabular-nums">
             {gained ? (
               <CountUp from={data.score - gained} to={data.score} delay={700} duration={1200} format={t.livePoints} />
             ) : (
@@ -141,34 +181,49 @@ function Game({ roomId, name }: { roomId: string; name: string }) {
         <div className="flex flex-1 flex-col items-center justify-center gap-5 text-center">
           <KeysLoader className="text-[26px]" />
           <h1 className="font-display text-[26px] font-bold leading-tight">{t.liveIn(name)}</h1>
-          <p className="text-lg leading-relaxed text-muted">{t.liveWatch}</p>
-          <p className="rounded-full bg-cobalt-soft px-4 py-1.5 font-semibold text-cobalt">{t.livePlayers(data.joined)}</p>
+          <p className="text-lg leading-relaxed text-white/75">{t.liveWatch}</p>
+          <p className="live-chip">{t.livePlayers(data.joined)}</p>
         </div>
       )}
 
       {phase === "ready" && question && (
-        <div className="flex flex-1 flex-col justify-center gap-5 text-center">
-          <p className="text-lg font-semibold text-muted">{t.liveRead}</p>
-          <p className="panel p-5 text-xl font-bold leading-snug" lang={question.htmlLang}>
+        <div className="flex flex-1 flex-col justify-center gap-6 text-center">
+          <p className="text-lg font-semibold text-white/75">{t.liveRead}</p>
+          <p
+            className="live-pop rounded-[24px] bg-white p-5 text-xl font-bold leading-snug text-ink shadow-[0_24px_60px_-28px_rgb(0_0_0/0.7)]"
+            lang={question.htmlLang}
+          >
             {question.text}
           </p>
-          <p className="font-display text-[64px] font-bold leading-none text-cobalt tabular-nums">{readLeft}</p>
+          <p className="font-display text-[64px] font-bold leading-none tabular-nums">{readLeft}</p>
         </div>
       )}
 
       {phase === "question" && question && data.myChoice === null && (
         <>
-          <Timer left={left} sec={data.sec} />
+          <div className="flex items-center gap-3">
+            <SmoothBar
+              key={data.n}
+              from={Math.min(1, leftMs / (data.sec * 1000))}
+              to={0}
+              ms={leftMs}
+              className="h-3 flex-1 bg-white/15"
+              barClassName={left <= 5 ? "bg-sun" : "bg-white"}
+            />
+            <span className={`w-8 text-right font-display text-xl font-bold tabular-nums ${left <= 5 ? "text-sun" : ""}`}>
+              {left}
+            </span>
+          </div>
           {data.streak >= 1 && (
-            <p className="live-slide flex items-center gap-2 rounded-2xl bg-[#fff0e6] px-3 py-2 text-[15px] font-semibold text-[#c2410c]">
-              <FlameIcon className="size-5 flex-none" />
+            <p className="live-slide flex items-center gap-2 rounded-2xl border border-[#ffb38a]/40 bg-[#ff7a45]/20 px-3 py-2 text-[15px] font-semibold text-[#ffd9c4]">
+              <FlameIcon className="size-5 flex-none text-[#ff9a5c]" />
               {t.liveStreakHint(data.streak, streakBonus(data.streak + 1))}
             </p>
           )}
           <p className="text-lg font-bold leading-snug" lang={question.htmlLang}>
             {question.text}
           </p>
-          <p className="-mt-2 text-muted">{t.liveChoose}</p>
+          <p className="-mt-2 text-white/70">{t.liveChoose}</p>
           <div className="grid gap-3" lang={question.htmlLang}>
             {question.options.map((option, i) => (
               <OptionButton
@@ -188,7 +243,7 @@ function Game({ roomId, name }: { roomId: string; name: string }) {
         <div className="flex flex-1 flex-col justify-center gap-5 text-center">
           <h2 className="font-display text-[28px] font-bold">{t.liveAccepted}</h2>
           <OptionButton index={data.myChoice} text={question.options[data.myChoice]} disabled />
-          <p className="text-lg text-muted">{t.liveWaiting(data.answered, data.joined)}</p>
+          <p className="text-lg text-white/75">{t.liveWaiting(data.answered, data.joined)}</p>
         </div>
       )}
 
@@ -201,35 +256,26 @@ function Game({ roomId, name }: { roomId: string; name: string }) {
           <h1 className="font-display text-[28px] font-bold">{t.liveOver}</h1>
           {data.place !== null && (
             <span
-              className={`keycap size-24 text-[44px] ${data.place <= 3 ? "!bg-sun !text-[#5c3b00]" : ""}`}
+              className={`live-pop grid size-24 place-items-center rounded-[28px] font-display text-[44px] font-bold ${
+                data.place <= 3
+                  ? "bg-gradient-to-b from-[#ffd666] to-[#ffb020] text-[#4a2f00] shadow-[0_24px_60px_-20px_#ffb020]"
+                  : "live-glass"
+              }`}
               aria-hidden
             >
               {data.place}
             </span>
           )}
           {data.place !== null && <p className="text-xl font-bold">{t.livePlace(data.place, data.joined)}</p>}
-          <p className="font-display text-2xl font-bold text-cobalt">{t.livePoints(data.score)}</p>
-          <p className="text-lg text-muted">{t.liveCorrectOf(data.correctCount, data.total)}</p>
-          <Link href="/join" className="btn btn-primary mt-4 w-full text-lg">
+          <p className="font-display text-2xl font-bold">
+            <CountUp from={0} to={data.score} delay={300} duration={1200} format={t.livePoints} />
+          </p>
+          <p className="text-lg text-white/75">{t.liveCorrectOf(data.correctCount, data.total)}</p>
+          <Link href="/join" className="btn btn-white mt-4 w-full text-lg">
             {t.liveAnotherCode}
           </Link>
         </div>
       )}
-    </div>
-  );
-}
-
-function Timer({ left, sec }: { left: number; sec: number }) {
-  const part = Math.min(1, left / sec);
-  return (
-    <div className="flex items-center gap-3">
-      <div className="h-3 flex-1 overflow-hidden rounded-full bg-line">
-        <div
-          className={`h-full rounded-full transition-[width] duration-200 ease-linear ${left <= 5 ? "bg-sun" : "bg-cobalt"}`}
-          style={{ width: `${part * 100}%` }}
-        />
-      </div>
-      <span className="w-8 text-right font-display text-xl font-bold tabular-nums">{left}</span>
     </div>
   );
 }
@@ -270,10 +316,14 @@ function Outcome({ data, options, board }: { data: LiveMe; options: string[]; bo
   const { t } = useLang();
   const correct = data.question?.correct ?? null;
   const tone =
-    data.myChoice === null ? "bg-line text-ink" : data.myCorrect ? "bg-green text-white" : "bg-red text-white";
+    data.myChoice === null
+      ? "live-glass"
+      : data.myCorrect
+        ? "bg-gradient-to-br from-[#2fd38a] to-[#139760] shadow-[0_24px_60px_-24px_#22b573]"
+        : "bg-gradient-to-br from-[#ff6b6b] to-[#d63a3a] shadow-[0_24px_60px_-24px_#e04848]";
   return (
     <div className="flex flex-1 flex-col justify-center gap-5 text-center">
-      <div className={`live-pop rounded-[24px] px-5 py-7 ${tone}`}>
+      <div className={`live-pop rounded-[28px] px-5 py-7 ${tone}`}>
         <p className="flex items-center justify-center gap-2 font-display text-[30px] font-bold">
           {data.myCorrect && <CheckIcon className="size-8" />}
           {data.myChoice === null ? t.liveTimeUp : data.myCorrect ? t.liveCorrect : t.liveWrong}
@@ -293,12 +343,12 @@ function Outcome({ data, options, board }: { data: LiveMe; options: string[]; bo
       </div>
       {!data.myCorrect && correct !== null && (
         <div>
-          <p className="mb-2 font-semibold text-muted">{t.liveRightAnswer}</p>
+          <p className="mb-2 font-semibold text-white/75">{t.liveRightAnswer}</p>
           <OptionButton index={correct} text={options[correct]} disabled />
         </div>
       )}
       {data.place !== null && <p className="text-xl font-bold">{t.livePlace(data.place, data.joined)}</p>}
-      {board && <p className="text-muted">{t.liveSeeBoard}</p>}
+      {board && <p className="text-white/70">{t.liveSeeBoard}</p>}
     </div>
   );
 }

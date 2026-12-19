@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import { CountUp } from "@/components/count-up";
+import { LiveBackdrop, nextOffset, SmoothBar, SmoothRing } from "@/components/live-ui";
 import {
   ArrowRightIcon,
   CheckIcon,
@@ -32,7 +33,7 @@ type Action = "start" | "next" | "pause" | "resume";
 export function LiveBoardScreen({ room }: { room: Room }) {
   const router = useRouter();
   const [data, setData] = useState<LiveBoard | null>(null);
-  const [offset, setOffset] = useState(0);
+  const [offset, setOffset] = useState<number | null>(null);
   const [now, setNow] = useState(0);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -40,9 +41,11 @@ export function LiveBoardScreen({ room }: { room: Room }) {
 
   const load = useCallback(async () => {
     try {
+      const sentAt = Date.now();
       const board = await api<LiveBoard>(`/api/admin/rooms/${room.id}/live`);
+      const gotAt = Date.now();
       setData(board);
-      setOffset(board.serverNow - Date.now());
+      setOffset((previous) => nextOffset(previous, board.serverNow, sentAt, gotAt));
       setNow(Date.now());
       setError("");
     } catch (e) {
@@ -114,7 +117,7 @@ export function LiveBoardScreen({ room }: { room: Room }) {
   }
 
   // Этап по часам: между опросами сервера вопрос сам переходит от чтения к ответам
-  const serverNow = now + offset;
+  const serverNow = now + (offset ?? 0);
   let phase = data?.phase ?? "lobby";
   if (data && (phase === "ready" || phase === "question")) {
     phase = data.readAt !== null && serverNow < data.readAt ? "ready" : "question";
@@ -138,7 +141,7 @@ export function LiveBoardScreen({ room }: { room: Room }) {
 
   return (
     <div className="live-bg fixed inset-0 z-50 flex flex-col overflow-y-auto text-white">
-      <Backdrop />
+      <LiveBackdrop />
       <TopBar data={data} room={room} sound={sound} />
       <main className="relative mx-auto flex w-full max-w-[1500px] flex-1 flex-col px-5 pb-6 sm:px-8">
         <ErrorText>{error}</ErrorText>
@@ -180,18 +183,6 @@ export function LiveBoardScreen({ room }: { room: Room }) {
           />
         )}
       </main>
-    </div>
-  );
-}
-
-// Мягкие цветные пятна плавают за всем — фон «живой», но не отвлекает
-function Backdrop() {
-  return (
-    <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden>
-      <span className="live-blob left-[-10%] top-[-15%] size-[45vw] bg-[#7b6cff]" />
-      <span className="live-blob right-[-12%] top-[10%] size-[38vw] bg-[#22c3ff] [animation-delay:-6s]" />
-      <span className="live-blob bottom-[-20%] left-[25%] size-[42vw] bg-[#ff5fa2] [animation-delay:-12s]" />
-      <span className="live-grid absolute inset-0" />
     </div>
   );
 }
@@ -459,18 +450,21 @@ function Ready({ data, readLeft }: { data: LiveBoard; readLeft: number }) {
     <div className="flex flex-1 flex-col justify-center gap-8 py-6">
       <QuestionHead data={data} />
       <QuestionCard text={data.question.text} big />
-      <div className="mx-auto h-2 w-full max-w-xl overflow-hidden rounded-full bg-white/15">
-        <div className="h-full rounded-full bg-white transition-[width] duration-100 ease-linear" style={{ width: `${part * 100}%` }} />
-      </div>
+      <SmoothBar
+        key={data.n}
+        from={part}
+        to={0}
+        ms={readLeft}
+        className="mx-auto h-2 w-full max-w-xl bg-white/15"
+        barClassName="bg-white"
+      />
       <p className="text-center text-xl text-white/75">Читаем вопрос — варианты сейчас появятся</p>
     </div>
   );
 }
 
 // Кольцо таймера: убывает плавно, в последние 5 секунд — жёлтое и пульсирует
-function TimerRing({ leftMs, total, reveal }: { leftMs: number; total: number; reveal: boolean }) {
-  const r = 52;
-  const length = 2 * Math.PI * r;
+function TimerRing({ n, leftMs, total, reveal }: { n: number; leftMs: number; total: number; reveal: boolean }) {
   const part = reveal ? 0 : Math.min(1, leftMs / total);
   const left = Math.ceil(leftMs / 1000);
   const hurry = !reveal && left <= 5;
@@ -479,21 +473,13 @@ function TimerRing({ leftMs, total, reveal }: { leftMs: number; total: number; r
       className={`relative size-[clamp(104px,11vw,156px)] flex-none ${hurry ? "live-throb" : ""}`}
       aria-label={reveal ? "Время вышло" : `Осталось ${left} секунд`}
     >
-      <svg viewBox="0 0 120 120" className="size-full -rotate-90">
-        <circle cx="60" cy="60" r={r} fill="rgb(255 255 255 / 0.08)" stroke="rgb(255 255 255 / 0.15)" strokeWidth="9" />
-        <circle
-          cx="60"
-          cy="60"
-          r={r}
-          fill="none"
-          stroke={hurry ? "#ffc53d" : "#ffffff"}
-          strokeWidth="9"
-          strokeLinecap="round"
-          strokeDasharray={length}
-          strokeDashoffset={length * (1 - part)}
-          className="transition-[stroke-dashoffset] duration-100 ease-linear"
-        />
-      </svg>
+      {/* Кольцо крутит браузер плавно; после конца времени — пустое кольцо */}
+      <SmoothRing
+        key={reveal ? `done-${n}` : `run-${n}`}
+        part={part}
+        ms={reveal ? 0 : leftMs}
+        color={hurry ? "#ffc53d" : "#ffffff"}
+      />
       <span
         className={`absolute inset-0 grid place-items-center font-display text-[clamp(38px,4.6vw,64px)] font-bold tabular-nums ${
           hurry ? "text-sun" : ""
@@ -532,7 +518,7 @@ function QuestionView({
       <QuestionCard text={question.text} />
 
       <div className="flex flex-1 items-center justify-between gap-6">
-        <TimerRing leftMs={leftMs} total={data.sec * 1000} reveal={reveal} />
+        <TimerRing n={data.n} leftMs={leftMs} total={data.sec * 1000} reveal={reveal} />
         <div className="flex min-w-0 flex-1 justify-center">
           <QuestionImage id={question.image} className="!max-h-[28vh] !border-white/30" />
         </div>
@@ -637,12 +623,14 @@ function AutoBar({
         <p className="mb-2 text-[15px] text-white/75">
           {data.paused ? "Пауза — игра ждёт вас" : `${what} через ${Math.ceil(leftMs / 1000)} с`}
         </p>
-        <div className="h-1.5 overflow-hidden rounded-full bg-white/15">
-          <div
-            className="h-full rounded-full bg-white transition-[width] duration-100 ease-linear"
-            style={{ width: `${part * 100}%` }}
-          />
-        </div>
+        <SmoothBar
+          key={`${data.n}-${phase}-${data.paused}`}
+          from={part}
+          to={data.paused ? 0 : 1}
+          ms={data.paused ? 0 : leftMs}
+          className="h-1.5 bg-white/15"
+          barClassName="bg-white"
+        />
       </div>
       <button className="live-chip !px-4 !py-2.5 hover:bg-white/20" disabled={busy} onClick={onPause}>
         {data.paused ? <PlayIcon className="size-4" /> : <PauseIcon className="size-4" />}
