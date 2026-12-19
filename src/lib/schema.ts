@@ -141,6 +141,10 @@ export const SCHEMA = [
     PRIMARY KEY (participant_id, n)
   )`,
   `CREATE INDEX IF NOT EXISTS live_answers_room ON live_answers (room_id, n)`,
+  // Серия верных ответов подряд (с этим ответом) и бонус за неё — он уже входит в points.
+  // live_phase теперь: 'question' — игра идёт сама, 'reveal' / 'board' — учитель поставил паузу на этом экране.
+  `ALTER TABLE live_answers ADD COLUMN IF NOT EXISTS streak int NOT NULL DEFAULT 0`,
+  `ALTER TABLE live_answers ADD COLUMN IF NOT EXISTS bonus int NOT NULL DEFAULT 0`,
 
   // Комната «Печатание на скорость»: вместо вопросов — английские слова на 30 или 60 секунд.
   // Результат ученика — слов в минуту (wpm).

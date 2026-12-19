@@ -2,14 +2,15 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 
-import { CheckIcon } from "@/components/icons";
+import { CountUp } from "@/components/count-up";
+import { CheckIcon, FlameIcon } from "@/components/icons";
 import { useMe } from "@/components/student-shell";
 import { ErrorText, KeysLoader, PageLoader, Spinner } from "@/components/ui";
 import { api } from "@/lib/client";
 import { localize, RU_TEXT, useLang } from "@/lib/i18n";
-import { LETTERS, OPTION_COLORS } from "@/lib/live-config";
+import { LETTERS, OPTION_COLORS, streakBonus } from "@/lib/live-config";
 import type { LiveMe } from "@/lib/types";
 
 export function LiveGame() {
@@ -115,6 +116,8 @@ function Game({ roomId, name }: { roomId: string; name: string }) {
   const readLeft = data.readAt ? Math.max(0, Math.ceil((data.readAt - serverNow) / 1000)) : 0;
   const question = data.question ? localize(data.question, lang) : null;
   const inGame = phase !== "lobby" && phase !== "podium";
+  // После конца времени очки «докручиваются» от старых к новым
+  const gained = (phase === "reveal" || phase === "board") && data.myPoints ? data.myPoints : 0;
 
   return (
     <div className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 py-4">
@@ -123,7 +126,13 @@ function Game({ roomId, name }: { roomId: string; name: string }) {
           <span className="rounded-full bg-cobalt-soft px-3 py-1 font-bold text-cobalt">
             {t.liveQuestionOf(data.n, data.total)}
           </span>
-          <span className="font-display font-bold tabular-nums">{t.livePoints(data.score)}</span>
+          <span className="font-display font-bold tabular-nums">
+            {gained ? (
+              <CountUp from={data.score - gained} to={data.score} delay={700} duration={1200} format={t.livePoints} />
+            ) : (
+              t.livePoints(data.score)
+            )}
+          </span>
         </div>
       )}
       <ErrorText>{err(error)}</ErrorText>
@@ -150,6 +159,12 @@ function Game({ roomId, name }: { roomId: string; name: string }) {
       {phase === "question" && question && data.myChoice === null && (
         <>
           <Timer left={left} sec={data.sec} />
+          {data.streak >= 1 && (
+            <p className="live-slide flex items-center gap-2 rounded-2xl bg-[#fff0e6] px-3 py-2 text-[15px] font-semibold text-[#c2410c]">
+              <FlameIcon className="size-5 flex-none" />
+              {t.liveStreakHint(data.streak, streakBonus(data.streak + 1))}
+            </p>
+          )}
           <p className="text-lg font-bold leading-snug" lang={question.htmlLang}>
             {question.text}
           </p>
@@ -238,10 +253,10 @@ function OptionButton({
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className="flex min-h-[68px] w-full items-center gap-3 rounded-[18px] px-4 py-3 text-left text-[17px] font-bold leading-snug transition-[translate,box-shadow] duration-100 enabled:active:translate-y-1 enabled:active:shadow-none disabled:cursor-default"
-      style={{ background: color.bg, color: color.text, boxShadow: `0 5px 0 ${color.edge}` }}
+      className="live-tile flex min-h-[68px] w-full items-center gap-3 rounded-[20px] px-4 py-3 text-left text-[17px] font-bold leading-snug transition-transform duration-100 enabled:active:scale-[0.97] disabled:cursor-default"
+      style={{ "--tile": color.bg, "--edge": color.edge, color: color.text, animationDelay: `${index * 0.05}s` } as CSSProperties}
     >
-      <span className="keycap size-10 flex-none text-lg" style={{ color: color.edge }}>
+      <span className="grid size-10 flex-none place-items-center rounded-xl bg-white/25 font-display text-lg">
         {LETTERS[index]}
       </span>
       <span className="min-w-0 flex-1">{text}</span>
@@ -264,7 +279,16 @@ function Outcome({ data, options, board }: { data: LiveMe; options: string[]; bo
           {data.myChoice === null ? t.liveTimeUp : data.myCorrect ? t.liveCorrect : t.liveWrong}
         </p>
         {data.myCorrect && data.myPoints !== null && (
-          <p className="mt-1 font-display text-2xl font-bold">+{data.myPoints.toLocaleString("ru-RU")}</p>
+          <p className="live-slide mt-1 font-display text-3xl font-bold [animation-delay:0.2s]">
+            +{data.myPoints.toLocaleString("ru-RU")}
+          </p>
+        )}
+        {data.myCorrect && data.streak >= 2 && (
+          <p className="live-slide mx-auto mt-3 flex w-fit items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 font-semibold [animation-delay:0.45s]">
+            <FlameIcon className="size-4" />
+            {t.liveStreak(data.streak)}
+            {data.myBonus ? ` · ${t.liveBonus(data.myBonus)}` : ""}
+          </p>
         )}
       </div>
       {!data.myCorrect && correct !== null && (

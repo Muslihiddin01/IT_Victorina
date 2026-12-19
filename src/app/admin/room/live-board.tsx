@@ -2,19 +2,33 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
-import { CheckIcon, DownloadIcon, PlayIcon, PlusIcon, TrashIcon, UsersIcon } from "@/components/icons";
+import { CountUp } from "@/components/count-up";
+import {
+  ArrowRightIcon,
+  CheckIcon,
+  DownloadIcon,
+  FlameIcon,
+  PauseIcon,
+  PlayIcon,
+  PlusIcon,
+  TrashIcon,
+  UsersIcon,
+} from "@/components/icons";
 import { QrCode } from "@/components/qr-code";
 import { QuestionImage } from "@/components/question-image";
 import { ErrorText, Keycaps, Spinner } from "@/components/ui";
 import { api, plural } from "@/lib/client";
-import { LETTERS, OPTION_COLORS, READ_SEC } from "@/lib/live-config";
+import { BOARD_SEC, LETTERS, OPTION_COLORS, READ_SEC, REVEAL_SEC } from "@/lib/live-config";
 import { LiveSound } from "@/lib/live-sound";
 import type { LiveBoard, LivePlayer, Room } from "@/lib/types";
 
+type Action = "start" | "next" | "pause" | "resume";
+
 // Доска игры: учитель выводит её на проектор. Вопрос и варианты крупно, ученики отвечают с телефонов.
-// Учитель ведёт игру одной кнопкой: «Начать» → (вопрос идёт сам) → «Дальше» → «Следующий вопрос» → … → итоги.
+// Игра идёт сама: вопрос → правильный ответ → рейтинг → следующий вопрос. Учитель может поставить паузу или
+// нажать «Дальше».
 export function LiveBoardScreen({ room }: { room: Room }) {
   const router = useRouter();
   const [data, setData] = useState<LiveBoard | null>(null);
@@ -40,7 +54,7 @@ export function LiveBoardScreen({ room }: { room: Room }) {
   useEffect(() => {
     const first = setTimeout(load, 0);
     const poll = setInterval(load, 1000);
-    const tick = setInterval(() => setNow(Date.now()), 200);
+    const tick = setInterval(() => setNow(Date.now()), 100);
     return () => {
       clearTimeout(first);
       clearInterval(poll);
@@ -50,7 +64,7 @@ export function LiveBoardScreen({ room }: { room: Room }) {
 
   const sound = useSound();
 
-  async function act(action: "start" | "next" | "finish") {
+  async function act(action: Action) {
     if (busy || !data) return;
     setBusy(true);
     sound.unlock();
@@ -103,31 +117,57 @@ export function LiveBoardScreen({ room }: { room: Room }) {
   const serverNow = now + offset;
   let phase = data?.phase ?? "lobby";
   if (data && (phase === "ready" || phase === "question")) {
-    if (data.readAt !== null && serverNow < data.readAt) phase = "ready";
-    else phase = "question";
+    phase = data.readAt !== null && serverNow < data.readAt ? "ready" : "question";
   }
-  const left = data?.endsAt ? Math.max(0, Math.ceil((data.endsAt - serverNow) / 1000)) : 0;
+  const leftMs = data?.endsAt ? Math.max(0, data.endsAt - serverNow) : 0;
+  const left = Math.ceil(leftMs / 1000);
   const readLeft = data?.readAt ? Math.max(0, data.readAt - serverNow) : 0;
 
   useMusic(sound, data, phase, left);
 
+  const auto = data && (phase === "reveal" || phase === "board") && (
+    <AutoBar
+      data={data}
+      phase={phase}
+      serverNow={serverNow}
+      busy={busy}
+      onNext={() => act("next")}
+      onPause={() => act(data.paused ? "resume" : "pause")}
+    />
+  );
+
   return (
     <div className="live-bg fixed inset-0 z-50 flex flex-col overflow-y-auto text-white">
+      <Backdrop />
       <TopBar data={data} room={room} sound={sound} />
-      <main className="mx-auto flex w-full max-w-[1500px] flex-1 flex-col px-5 pb-6 sm:px-8">
+      <main className="relative mx-auto flex w-full max-w-[1500px] flex-1 flex-col px-5 pb-6 sm:px-8">
         <ErrorText>{error}</ErrorText>
         {!data ? (
           <div className="grid flex-1 place-items-center">
             <Spinner className="size-8" />
           </div>
         ) : phase === "lobby" ? (
-          <Lobby data={data} busy={busy} onStart={() => act("start")} onDelete={remove} confirm={confirmDelete} setConfirm={setConfirmDelete} />
+          <Lobby
+            data={data}
+            busy={busy}
+            onStart={() => act("start")}
+            onDelete={remove}
+            confirm={confirmDelete}
+            setConfirm={setConfirmDelete}
+          />
         ) : phase === "ready" ? (
           <Ready data={data} readLeft={readLeft} />
         ) : phase === "question" || phase === "reveal" ? (
-          <QuestionView data={data} reveal={phase === "reveal"} left={left} busy={busy} onNext={() => act("next")} />
+          <QuestionView
+            data={data}
+            reveal={phase === "reveal"}
+            leftMs={leftMs}
+            busy={busy}
+            onSkip={() => act("next")}
+            footer={auto}
+          />
         ) : phase === "board" ? (
-          <Leaders data={data} busy={busy} onNext={() => act("next")} />
+          <Leaders key={data.n} data={data} footer={auto} />
         ) : (
           <Podium
             data={data}
@@ -140,6 +180,18 @@ export function LiveBoardScreen({ room }: { room: Room }) {
           />
         )}
       </main>
+    </div>
+  );
+}
+
+// Мягкие цветные пятна плавают за всем — фон «живой», но не отвлекает
+function Backdrop() {
+  return (
+    <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden>
+      <span className="live-blob left-[-10%] top-[-15%] size-[45vw] bg-[#7b6cff]" />
+      <span className="live-blob right-[-12%] top-[10%] size-[38vw] bg-[#22c3ff] [animation-delay:-6s]" />
+      <span className="live-blob bottom-[-20%] left-[25%] size-[42vw] bg-[#ff5fa2] [animation-delay:-12s]" />
+      <span className="live-grid absolute inset-0" />
     </div>
   );
 }
@@ -245,22 +297,23 @@ function TopBar({ data, room, sound }: { data: LiveBoard | null; room: Room; sou
   const inGame = data && data.phase !== "lobby" && data.phase !== "podium";
 
   return (
-    <header className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3 sm:px-8">
-      <Link href="/admin" className="text-[15px] font-semibold text-white/70 hover:text-white">
+    <header className="relative flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3 sm:px-8">
+      <Link href="/admin" className="live-chip hover:bg-white/20">
         ← Комнаты
       </Link>
       {/* На узком экране название прячем — места мало, а на проекторе оно видно */}
-      <h1 className="hidden min-w-0 flex-1 truncate font-display text-lg font-bold lg:block">{room.title}</h1>
+      <h1 className="hidden min-w-0 flex-1 truncate font-display text-lg font-bold text-white/90 lg:block">{room.title}</h1>
       <span className="flex-1 lg:hidden" />
       {inGame && (
-        <span className="flex items-center gap-2 rounded-full bg-white/12 px-3 py-1.5 text-[15px] font-semibold">
-          Код для опоздавших
-          <span className="font-display tracking-[0.2em]">{room.code}</span>
+        <span className="live-chip">
+          <UsersIcon className="size-4" /> {data.joined}
+          <span className="mx-1 h-4 w-px bg-white/25" />
+          Код <span className="font-display tracking-[0.2em]">{room.code}</span>
         </span>
       )}
       {sound.ready ? (
         // Разные key: кнопка «Включить звук» заменяется новой, и то же нажатие не выключает звук обратно
-        <button key="toggle" className="btn btn-sm live-ghost-btn" onClick={sound.toggle} aria-pressed={!sound.muted}>
+        <button key="toggle" className="live-chip hover:bg-white/20" onClick={sound.toggle} aria-pressed={!sound.muted}>
           {sound.muted ? "Звук выключен" : "Звук включён"}
         </button>
       ) : (
@@ -269,10 +322,10 @@ function TopBar({ data, room, sound }: { data: LiveBoard | null; room: Room; sou
         </button>
       )}
       <button
-        className="btn btn-sm live-ghost-btn"
-        onClick={() => (full ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {})}
+        className="live-chip hover:bg-white/20"
+        onClick={() => (full ? document.exitFullscreen() : document.documentElement.requestFullscreen())}
       >
-        {full ? "Выйти из полного экрана" : "На весь экран"}
+        {full ? "Выйти из полноэкранного" : "На весь экран"}
       </button>
     </header>
   );
@@ -296,49 +349,61 @@ function Lobby({
   const host = typeof window !== "undefined" ? window.location.host : "";
   const joinUrl = typeof window !== "undefined" ? `${window.location.origin}/join?code=${data.code}` : "";
   return (
-    <div className="flex flex-1 flex-col gap-8 py-4">
-      <section className="flex flex-wrap items-center justify-center gap-x-14 gap-y-6 text-center">
+    <div className="flex flex-1 flex-col gap-7 py-4">
+      <section className="live-glass mx-auto flex w-full max-w-5xl flex-wrap items-center justify-center gap-x-14 gap-y-6 rounded-[32px] px-8 py-8 text-center">
         <div>
-          <p className="text-xl text-white/80">Зайдите на {host} и введите код</p>
+          <p className="text-xl text-white/75">
+            Зайдите на <span className="font-semibold text-white">{host}</span> и введите код
+          </p>
           <Keycaps value={data.code} className="mt-4 justify-center text-[clamp(56px,9vw,120px)]" />
         </div>
         {joinUrl && (
           <div>
-            <QrCode text={joinUrl} label={`QR-код для входа в игру ${data.code}`} className="size-[clamp(150px,17vw,230px)]" />
-            <p className="mt-2 text-white/80">или наведите камеру телефона</p>
+            <QrCode
+              text={joinUrl}
+              label={`QR-код для входа в игру ${data.code}`}
+              className="mx-auto size-[clamp(150px,15vw,220px)] shadow-[0_20px_50px_-20px_rgb(0_0_0/0.6)]"
+            />
+            <p className="mt-3 text-white/70">или наведите камеру телефона</p>
           </div>
         )}
       </section>
 
-      <section className="flex flex-wrap items-center justify-between gap-4 rounded-[24px] bg-white/10 px-6 py-4">
+      <section className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-4">
         <p className="flex items-center gap-3 font-display text-[clamp(24px,2.6vw,36px)] font-bold">
-          <UsersIcon className="size-[1em]" />
+          <span className="grid size-[1.6em] place-items-center rounded-2xl bg-white/15">
+            <UsersIcon className="size-[0.8em]" />
+          </span>
           {data.joined} {plural(data.joined, ["игрок", "игрока", "игроков"])}
         </p>
-        <p className="text-white/80">
+        <p className="text-white/70">
           {data.total} {plural(data.total, ["вопрос", "вопроса", "вопросов"])} · {data.sec} секунд на ответ
         </p>
-        <button className="btn btn-white text-xl" disabled={busy || data.joined === 0} onClick={onStart}>
+        <button className="btn btn-white live-cta text-xl" disabled={busy || data.joined === 0} onClick={onStart}>
           {busy ? <Spinner /> : <PlayIcon className="size-5" />} Начать игру
         </button>
       </section>
 
       {data.joined === 0 ? (
-        <p className="text-center text-xl text-white/70">Ждём первого игрока…</p>
+        <p className="flex items-center justify-center gap-3 text-xl text-white/65">
+          <span className="live-dots" aria-hidden>
+            <i />
+            <i />
+            <i />
+          </span>
+          Ждём первого игрока
+        </p>
       ) : (
-        <ul className="flex flex-wrap justify-center gap-3">
-          {data.players.map((player, i) => (
-            <li
-              key={`${i}-${player.name}`}
-              className="live-pop rounded-full bg-white px-5 py-2.5 text-[clamp(17px,1.6vw,24px)] font-bold text-ink shadow-[0_4px_0_rgb(10_24_110/0.45)]"
-            >
+        <ul className="mx-auto flex max-w-6xl flex-wrap justify-center gap-3">
+          {data.players.map((player) => (
+            <li key={player.id} className="live-pop live-chip !px-5 !py-2.5 text-[clamp(17px,1.6vw,24px)] !font-bold">
               {player.name}
             </li>
           ))}
         </ul>
       )}
 
-      <div className="mt-auto text-center text-sm text-white/60">
+      <div className="mt-auto text-center text-sm text-white/55">
         {confirm ? (
           <span className="inline-flex items-center gap-3">
             Удалить игру?
@@ -360,21 +425,25 @@ function Lobby({
 }
 
 function QuestionHead({ data }: { data: LiveBoard }) {
+  const done = Math.min(1, (data.n - 1) / Math.max(1, data.total));
   return (
-    <p className="flex flex-wrap items-center justify-center gap-3 text-[clamp(16px,1.4vw,20px)] text-white/80">
-      <span className="rounded-full bg-white/15 px-3 py-1 font-bold text-white">
+    <div className="flex flex-wrap items-center justify-center gap-3 text-[clamp(15px,1.3vw,19px)] text-white/75">
+      <span className="live-chip !font-bold text-white">
         Вопрос {data.n} из {data.total}
       </span>
+      <span className="h-1.5 w-28 overflow-hidden rounded-full bg-white/15" aria-hidden>
+        <span className="block h-full rounded-full bg-white/70" style={{ width: `${done * 100}%` }} />
+      </span>
       {data.question?.topic}
-    </p>
+    </div>
   );
 }
 
 function QuestionCard({ text, big = false }: { text: string; big?: boolean }) {
   return (
     <div
-      className={`rounded-[28px] bg-white px-6 py-6 text-center font-bold leading-snug text-ink shadow-[0_6px_0_rgb(10_24_110/0.45)] sm:px-10 ${
-        big ? "text-[clamp(28px,3.8vw,56px)]" : "text-[clamp(22px,2.7vw,40px)]"
+      className={`live-pop rounded-[32px] bg-white px-6 py-7 text-center font-bold leading-snug text-ink shadow-[0_30px_80px_-30px_rgb(0_0_0/0.6)] sm:px-12 ${
+        big ? "text-[clamp(28px,3.8vw,58px)]" : "text-[clamp(22px,2.7vw,42px)]"
       }`}
     >
       {text}
@@ -390,10 +459,48 @@ function Ready({ data, readLeft }: { data: LiveBoard; readLeft: number }) {
     <div className="flex flex-1 flex-col justify-center gap-8 py-6">
       <QuestionHead data={data} />
       <QuestionCard text={data.question.text} big />
-      <div className="mx-auto h-3 w-full max-w-xl overflow-hidden rounded-full bg-white/20">
-        <div className="h-full rounded-full bg-sun transition-[width] duration-200 ease-linear" style={{ width: `${part * 100}%` }} />
+      <div className="mx-auto h-2 w-full max-w-xl overflow-hidden rounded-full bg-white/15">
+        <div className="h-full rounded-full bg-white transition-[width] duration-100 ease-linear" style={{ width: `${part * 100}%` }} />
       </div>
-      <p className="text-center text-xl text-white/80">Читаем вопрос… ответы откроются через секунду</p>
+      <p className="text-center text-xl text-white/75">Читаем вопрос — варианты сейчас появятся</p>
+    </div>
+  );
+}
+
+// Кольцо таймера: убывает плавно, в последние 5 секунд — жёлтое и пульсирует
+function TimerRing({ leftMs, total, reveal }: { leftMs: number; total: number; reveal: boolean }) {
+  const r = 52;
+  const length = 2 * Math.PI * r;
+  const part = reveal ? 0 : Math.min(1, leftMs / total);
+  const left = Math.ceil(leftMs / 1000);
+  const hurry = !reveal && left <= 5;
+  return (
+    <div
+      className={`relative size-[clamp(104px,11vw,156px)] flex-none ${hurry ? "live-throb" : ""}`}
+      aria-label={reveal ? "Время вышло" : `Осталось ${left} секунд`}
+    >
+      <svg viewBox="0 0 120 120" className="size-full -rotate-90">
+        <circle cx="60" cy="60" r={r} fill="rgb(255 255 255 / 0.08)" stroke="rgb(255 255 255 / 0.15)" strokeWidth="9" />
+        <circle
+          cx="60"
+          cy="60"
+          r={r}
+          fill="none"
+          stroke={hurry ? "#ffc53d" : "#ffffff"}
+          strokeWidth="9"
+          strokeLinecap="round"
+          strokeDasharray={length}
+          strokeDashoffset={length * (1 - part)}
+          className="transition-[stroke-dashoffset] duration-100 ease-linear"
+        />
+      </svg>
+      <span
+        className={`absolute inset-0 grid place-items-center font-display text-[clamp(38px,4.6vw,64px)] font-bold tabular-nums ${
+          hurry ? "text-sun" : ""
+        }`}
+      >
+        {reveal ? <CheckIcon className="size-[0.75em] text-white/80" /> : left}
+      </span>
     </div>
   );
 }
@@ -401,21 +508,23 @@ function Ready({ data, readLeft }: { data: LiveBoard; readLeft: number }) {
 function QuestionView({
   data,
   reveal,
-  left,
+  leftMs,
   busy,
-  onNext,
+  onSkip,
+  footer,
 }: {
   data: LiveBoard;
   reveal: boolean;
-  left: number;
+  leftMs: number;
   busy: boolean;
-  onNext: () => void;
+  onSkip: () => void;
+  footer: ReactNode;
 }) {
   const question = data.question;
   if (!question) return null;
   const correct = reveal ? question.correct : null;
   const most = Math.max(1, ...(data.counts ?? [0]));
-  const last = data.n >= data.total;
+  const answeredPart = data.joined ? data.answered / data.joined : 0;
 
   return (
     <div className="flex flex-1 flex-col gap-5 py-3">
@@ -423,24 +532,19 @@ function QuestionView({
       <QuestionCard text={question.text} />
 
       <div className="flex flex-1 items-center justify-between gap-6">
-        <div
-          className={`grid size-[clamp(96px,11vw,150px)] flex-none place-items-center rounded-full border-4 font-display text-[clamp(40px,5vw,68px)] font-bold tabular-nums ${
-            reveal
-              ? "border-white/30 bg-white/10 text-white/60"
-              : left <= 5
-                ? "animate-pulse border-sun bg-sun text-[#5c3b00]"
-                : "border-white/40 bg-white/15"
-          }`}
-          aria-label={`Осталось ${left} секунд`}
-        >
-          {reveal ? <CheckIcon className="size-[0.8em]" /> : left}
-        </div>
+        <TimerRing leftMs={leftMs} total={data.sec * 1000} reveal={reveal} />
         <div className="flex min-w-0 flex-1 justify-center">
           <QuestionImage id={question.image} className="!max-h-[28vh] !border-white/30" />
         </div>
-        <div className="flex-none text-center">
-          <p className="font-display text-[clamp(40px,5vw,68px)] font-bold tabular-nums leading-none">{data.answered}</p>
-          <p className="mt-1 text-white/80">ответили из {data.joined}</p>
+        <div className="live-glass w-[clamp(120px,12vw,170px)] flex-none rounded-[24px] px-4 py-4 text-center">
+          <p className="font-display text-[clamp(36px,4.4vw,60px)] font-bold tabular-nums leading-none">{data.answered}</p>
+          <p className="mt-1.5 text-white/70">ответили из {data.joined}</p>
+          <span className="mt-3 block h-1.5 overflow-hidden rounded-full bg-white/15" aria-hidden>
+            <span
+              className="block h-full rounded-full bg-white transition-[width] duration-500"
+              style={{ width: `${answeredPart * 100}%` }}
+            />
+          </span>
         </div>
       </div>
 
@@ -452,24 +556,31 @@ function QuestionView({
           return (
             <li
               key={i}
-              className={`relative flex min-h-[clamp(76px,12vh,140px)] items-center gap-4 overflow-hidden rounded-[22px] px-5 py-4 text-[clamp(18px,2.1vw,32px)] font-bold leading-snug transition-opacity duration-500 ${
-                correct !== null && !right ? "opacity-35" : ""
-              }`}
-              style={{ background: color.bg, color: color.text, boxShadow: `0 6px 0 ${color.edge}` }}
+              className={`live-tile relative flex min-h-[clamp(76px,12vh,140px)] items-center gap-4 overflow-hidden rounded-[26px] px-5 py-4 text-[clamp(18px,2.1vw,32px)] font-bold leading-snug transition-[opacity,transform,filter] duration-500 ${
+                correct !== null && !right ? "scale-[0.97] opacity-30 saturate-50" : ""
+              } ${right ? "live-right" : ""}`}
+              style={
+                {
+                  "--tile": color.bg,
+                  "--edge": color.edge,
+                  color: color.text,
+                  animationDelay: `${i * 0.06}s`,
+                } as CSSProperties
+              }
             >
-              <span className="keycap size-[1.8em] flex-none text-[0.85em]" style={{ color: color.edge }}>
+              <span className="grid size-[1.8em] flex-none place-items-center rounded-[14px] bg-white/25 font-display text-[0.8em] backdrop-blur-sm">
                 {LETTERS[i]}
               </span>
               <span className="min-w-0 flex-1">{option}</span>
               {reveal && (
-                <span className="flex flex-none items-center gap-2 font-display tabular-nums">
-                  {right && <CheckIcon className="size-[1.1em]" />}
+                <span className="live-pop flex flex-none items-center gap-2 rounded-full bg-black/15 px-3 py-1 font-display text-[0.85em] tabular-nums">
+                  {right && <CheckIcon className="size-[1em]" />}
                   {count}
                 </span>
               )}
               {reveal && (
                 <span
-                  className="absolute inset-x-0 bottom-0 h-1.5 origin-left bg-white/70 transition-transform duration-700"
+                  className="absolute inset-x-0 bottom-0 h-2 origin-left bg-white/60 transition-transform duration-1000 ease-out"
                   style={{ transform: `scaleX(${count / most})` }}
                   aria-hidden
                 />
@@ -480,21 +591,17 @@ function QuestionView({
       </ul>
 
       {reveal ? (
-        <div className="flex flex-wrap items-center gap-4">
-          {question.explanation ? (
-            <p className="min-w-0 flex-1 rounded-2xl bg-white/12 px-5 py-3 text-[clamp(16px,1.5vw,22px)] leading-relaxed">
+        <div className="flex flex-col gap-4">
+          {question.explanation && (
+            <p className="live-glass rounded-[20px] px-5 py-3 text-[clamp(16px,1.5vw,22px)] leading-relaxed">
               {question.explanation}
             </p>
-          ) : (
-            <span className="flex-1" />
           )}
-          <button className="btn btn-white ml-auto text-xl" disabled={busy} onClick={onNext}>
-            {busy ? <Spinner /> : null} {last ? "Итоги игры →" : "Рейтинг →"}
-          </button>
+          {footer}
         </div>
       ) : (
         <div className="flex justify-end">
-          <button className="btn btn-sm live-ghost-btn" disabled={busy} onClick={onNext}>
+          <button className="live-chip hover:bg-white/20" disabled={busy} onClick={onSkip}>
             Закончить вопрос сейчас
           </button>
         </div>
@@ -503,46 +610,161 @@ function QuestionView({
   );
 }
 
-function Leaders({ data, busy, onNext }: { data: LiveBoard; busy: boolean; onNext: () => void }) {
-  const top = data.players.slice(0, data.boardTop);
-  const more = data.players.length - top.length;
+// Игра сама идёт дальше: полоска показывает, сколько осталось. «Пауза» — учитель хочет объяснить.
+function AutoBar({
+  data,
+  phase,
+  serverNow,
+  busy,
+  onNext,
+  onPause,
+}: {
+  data: LiveBoard;
+  phase: "reveal" | "board";
+  serverNow: number;
+  busy: boolean;
+  onNext: () => void;
+  onPause: () => void;
+}) {
+  const total = (phase === "reveal" ? REVEAL_SEC : BOARD_SEC) * 1000;
+  const leftMs = data.nextAt ? Math.max(0, data.nextAt - serverNow) : total;
+  const part = data.paused ? 0 : 1 - leftMs / total;
+  const last = data.n >= data.total;
+  const what = phase === "reveal" ? "Рейтинг" : last ? "Итоги игры" : "Следующий вопрос";
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 py-6">
-      <h2 className="text-center font-display text-[clamp(30px,3.6vw,52px)] font-bold">Рейтинг</h2>
-      <p className="-mt-4 text-center text-lg text-white/75">
-        после вопроса {data.n} из {data.total}
-      </p>
-      <ol className="space-y-3">
-        {top.map((player) => (
-          <LeaderRow key={player.place} player={player} />
-        ))}
-      </ol>
-      {more > 0 && (
-        <p className="text-center text-white/70">
-          и ещё {more} {plural(more, ["игрок", "игрока", "игроков"])}
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+      <div className="min-w-[200px] flex-1">
+        <p className="mb-2 text-[15px] text-white/75">
+          {data.paused ? "Пауза — игра ждёт вас" : `${what} через ${Math.ceil(leftMs / 1000)} с`}
         </p>
-      )}
-      <div className="mt-auto flex justify-end">
-        <button className="btn btn-white text-xl" disabled={busy} onClick={onNext}>
-          {busy ? <Spinner /> : null} Следующий вопрос →
-        </button>
+        <div className="h-1.5 overflow-hidden rounded-full bg-white/15">
+          <div
+            className="h-full rounded-full bg-white transition-[width] duration-100 ease-linear"
+            style={{ width: `${part * 100}%` }}
+          />
+        </div>
       </div>
+      <button className="live-chip !px-4 !py-2.5 hover:bg-white/20" disabled={busy} onClick={onPause}>
+        {data.paused ? <PlayIcon className="size-4" /> : <PauseIcon className="size-4" />}
+        {data.paused ? "Продолжить" : "Пауза"}
+      </button>
+      <button className="btn btn-white text-lg" disabled={busy} onClick={onNext}>
+        {busy ? <Spinner /> : null} {what} <ArrowRightIcon className="size-5" />
+      </button>
     </div>
   );
 }
 
-function LeaderRow({ player }: { player: LivePlayer }) {
+// Рейтинг после вопроса. Сначала строки стоят как до вопроса, рядом появляется «+500», очки плавно
+// докручиваются до нового значения, потом строки сами переезжают на новые места.
+const MOVE_AT = 2300;
+
+function Leaders({ data, footer }: { data: LiveBoard; footer: ReactNode }) {
+  const top = data.players.slice(0, data.boardTop);
+  const more = data.players.length - top.length;
+  const before = [...top]
+    .sort((a, b) => b.score - b.gained - (a.score - a.gained) || a.place - b.place)
+    .map((player) => player.id);
+  const [moved, setMoved] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setMoved(true), MOVE_AT);
+    return () => clearTimeout(timer);
+  }, []);
+
+  return (
+    <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 py-6">
+      <div className="text-center">
+        <h2 className="font-display text-[clamp(30px,3.6vw,52px)] font-bold">Рейтинг</h2>
+        <p className="mt-1 text-lg text-white/70">
+          после вопроса {data.n} из {data.total}
+        </p>
+      </div>
+      <ol
+        className="relative"
+        style={{ "--row": "clamp(62px, 8.5vh, 84px)", height: `calc(${top.length} * (var(--row) + 12px))` } as CSSProperties}
+      >
+        {top.map((player, index) => {
+          const from = before.indexOf(player.id);
+          const at = moved ? index : from;
+          return (
+            <LeaderRow
+              key={player.id}
+              player={player}
+              at={at}
+              place={moved ? player.place : from + 1}
+              rose={moved && index < from}
+              delay={from * 0.07}
+            />
+          );
+        })}
+      </ol>
+      {more > 0 && (
+        <p className="text-center text-white/65">
+          и ещё {more} {plural(more, ["игрок", "игрока", "игроков"])}
+        </p>
+      )}
+      <div className="mt-auto">{footer}</div>
+    </div>
+  );
+}
+
+function LeaderRow({
+  player,
+  at,
+  place,
+  rose,
+  delay,
+}: {
+  player: LivePlayer;
+  at: number;
+  place: number;
+  rose: boolean;
+  delay: number;
+}) {
+  const first = place === 1;
   return (
     <li
-      className="live-pop flex items-center gap-4 rounded-[20px] bg-white px-5 py-3 text-ink shadow-[0_5px_0_rgb(10_24_110/0.45)]"
-      style={{ animationDelay: `${player.place * 0.08}s` }}
+      className="absolute inset-x-0 top-0 h-[var(--row)] transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
+      style={{ transform: `translateY(calc(${at} * (var(--row) + 12px)))` }}
     >
-      <span className="keycap size-12 flex-none text-xl">{player.place}</span>
-      <span className="min-w-0 flex-1 truncate text-[clamp(20px,2vw,28px)] font-bold">{player.name}</span>
-      {player.gained > 0 && (
-        <span className="rounded-full bg-green-soft px-3 py-1 font-bold text-green">+{formatPoints(player.gained)}</span>
-      )}
-      <span className="font-display text-[clamp(20px,2vw,28px)] font-bold tabular-nums">{formatPoints(player.score)}</span>
+      <div
+        className={`live-pop flex h-full items-center gap-4 rounded-[22px] px-5 transition-colors duration-500 ${
+          first ? "bg-sun text-[#4a2f00]" : "bg-white text-ink"
+        } shadow-[0_18px_40px_-22px_rgb(0_0_0/0.7)]`}
+        style={{ animationDelay: `${delay}s` }}
+      >
+        <span
+          className={`grid size-[calc(var(--row)-22px)] flex-none place-items-center rounded-2xl font-display text-[clamp(18px,1.8vw,26px)] font-bold ${
+            first ? "bg-white/45" : "bg-cobalt-soft text-cobalt"
+          }`}
+        >
+          {place}
+        </span>
+        <span className="flex min-w-0 flex-1 items-center gap-2 text-[clamp(20px,2vw,28px)] font-bold">
+          <span className="truncate">{player.name}</span>
+          {rose && <span className="live-pop text-[0.7em] text-green">▲</span>}
+        </span>
+        {player.streak >= 2 && (
+          <span
+            className="live-pop flex flex-none items-center gap-1 rounded-full bg-[#fff0e6] px-2.5 py-1 font-bold text-[#e0561b]"
+            style={{ animationDelay: `${0.5 + delay}s` }}
+            title={`${player.streak} верных подряд`}
+          >
+            <FlameIcon className="size-4" /> {player.streak}
+          </span>
+        )}
+        {player.gained > 0 && (
+          <span
+            className="live-pop flex-none rounded-full bg-green-soft px-3 py-1 font-bold text-green"
+            style={{ animationDelay: `${0.6 + delay}s` }}
+          >
+            +{formatPoints(player.gained)}
+          </span>
+        )}
+        <span className="w-[5.2em] flex-none text-right font-display text-[clamp(20px,2vw,28px)] font-bold tabular-nums">
+          <CountUp from={player.score - player.gained} to={player.score} delay={900} duration={1300} />
+        </span>
+      </div>
     </li>
   );
 }
@@ -571,15 +793,20 @@ function Podium({
       <h2 className="text-center font-display text-[clamp(32px,4vw,56px)] font-bold">Итоги игры</h2>
 
       <div className="mx-auto grid w-full max-w-4xl grid-cols-3 items-end gap-3 sm:gap-6">
-        <Step player={second} height="h-[clamp(120px,22vh,220px)]" delay={0.9} tone="bg-white/25" />
-        <Step player={first} height="h-[clamp(170px,32vh,320px)]" delay={1.6} tone="bg-sun text-[#5c3b00]" />
-        <Step player={third} height="h-[clamp(90px,15vh,160px)]" delay={0.3} tone="bg-white/15" />
+        <Step player={second} height="h-[clamp(120px,22vh,220px)]" delay={0.9} tone="live-glass" />
+        <Step
+          player={first}
+          height="h-[clamp(170px,32vh,320px)]"
+          delay={1.6}
+          tone="bg-gradient-to-b from-[#ffd666] to-[#ffb020] text-[#4a2f00] shadow-[0_30px_80px_-30px_#ffb020]"
+        />
+        <Step player={third} height="h-[clamp(90px,15vh,160px)]" delay={0.3} tone="live-glass" />
       </div>
 
       {rest.length > 0 && (
         <ol className="mx-auto flex max-w-5xl flex-wrap justify-center gap-2">
           {rest.map((player) => (
-            <li key={player.place} className="rounded-full bg-white/12 px-4 py-2 font-semibold">
+            <li key={player.id} className="live-chip">
               {player.place}. {player.name} · {formatPoints(player.score)}
             </li>
           ))}
@@ -590,10 +817,10 @@ function Podium({
         <a className="btn btn-white" href={`/api/admin/rooms/${roomId}/export`}>
           <DownloadIcon className="size-5" /> Результаты (Excel)
         </a>
-        <button className="btn live-ghost-btn" disabled={busy} onClick={onDuplicate}>
+        <button className="live-chip !px-4 !py-2.5 hover:bg-white/20" disabled={busy} onClick={onDuplicate}>
           <PlusIcon className="size-5" /> Такая же игра
         </button>
-        <Link className="btn live-ghost-btn" href="/admin">
+        <Link className="live-chip !px-4 !py-2.5 hover:bg-white/20" href="/admin">
           Все комнаты
         </Link>
         {confirm ? (
@@ -607,7 +834,7 @@ function Podium({
             </button>
           </span>
         ) : (
-          <button className="inline-flex items-center gap-1.5 text-sm text-white/60 hover:text-white" onClick={() => setConfirm(true)}>
+          <button className="inline-flex items-center gap-1.5 text-sm text-white/55 hover:text-white" onClick={() => setConfirm(true)}>
             <TrashIcon className="size-4" /> Удалить
           </button>
         )}
@@ -631,10 +858,10 @@ function Step({
   return (
     <div className="live-rise flex flex-col items-center text-center" style={{ animationDelay: `${delay}s` }}>
       <p className="w-full truncate font-display text-[clamp(18px,2.2vw,32px)] font-bold">{player.name}</p>
-      <p className="mb-2 text-white/80">
-        {formatPoints(player.score)} · верно {player.correct}
+      <p className="mb-2 text-white/75">
+        <CountUp from={0} to={player.score} delay={delay * 1000 + 300} duration={1400} /> · верно {player.correct}
       </p>
-      <div className={`grid w-full place-items-center rounded-t-[22px] ${height} ${tone}`}>
+      <div className={`grid w-full place-items-center rounded-t-[26px] ${height} ${tone}`}>
         <span className="font-display text-[clamp(44px,6vw,96px)] font-bold">{player.place}</span>
       </div>
     </div>

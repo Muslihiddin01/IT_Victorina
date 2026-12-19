@@ -160,3 +160,19 @@ export function ExternalIcon({ className = "size-5" }: Props) {
     </svg>
   );
 }
+
+export function FlameIcon({ className = "size-5" }: Props) {
+  return (
+    <svg {...base} className={className} fill="currentColor" stroke="none">
+      <path d="M12.6 2.2c.3 2.9-1 4.6-2.4 6.2C8.7 10 7 11.8 7 14.8 7 18.8 9.6 22 12.8 22c3.5 0 6.2-2.8 6.2-6.7 0-3-1.5-5-2.7-6.4-.3 1.4-1 2.5-2 3 .4-3.8-.5-7.3-1.7-9.7Zm-.2 10.5c1.7 1.5 2.9 3 2.9 4.9 0 1.7-1.2 3-2.7 3-1.6 0-2.8-1.3-2.8-3 0-1.4.9-2.5 1.8-3.4.2.8.6 1.4 1.3 1.7-.1-1.1-.1-2.1-.5-3.2Z" />
+    </svg>
+  );
+}
+
+export function PauseIcon({ className = "size-5" }: Props) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M9 5v14M15 5v14" />
+    </svg>
+  );
+}

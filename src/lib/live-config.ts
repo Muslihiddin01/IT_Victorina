@@ -5,6 +5,16 @@ export const READ_SEC = 4;
 // Сколько секунд даётся на ответ — учитель выбирает при создании игры
 export const LIVE_SECONDS = [10, 20, 30] as const;
 export const LIVE_MAX_QUESTIONS = 50;
+// После конца времени игра идёт сама: правильный ответ висит REVEAL_SEC секунд, потом рейтинг — BOARD_SEC,
+// потом следующий вопрос. Учитель может нажать «Пауза» или «Дальше».
+export const REVEAL_SEC = 5;
+export const BOARD_SEC = 7;
+
+// Серия верных ответов подряд: второй подряд +100, третий +200 … не больше +500.
+// Угадывать наугад невыгодно: неверный ответ обнуляет серию.
+export function streakBonus(streak: number) {
+  return streak >= 2 ? Math.min(streak - 1, 5) * 100 : 0;
+}
 
 // Цвета вариантов ответа — одинаковые на доске и в телефоне, чтобы ученик быстро находил «свой»
 export const OPTION_COLORS = [

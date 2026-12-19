@@ -231,10 +231,21 @@ export type LiveCommon = {
   endsAt: number | null; // время на ответ заканчивается
   joined: number;
   answered: number; // сколько ответили на текущий вопрос
+  nextAt: number | null; // когда игра сама перейдёт дальше (правильный ответ → рейтинг → вопрос)
+  paused: boolean; // учитель поставил паузу
   serverNow: number;
 };
 
-export type LivePlayer = { name: string; score: number; correct: number; place: number; gained: number };
+export type LivePlayer = {
+  id: string;
+  name: string;
+  score: number;
+  correct: number;
+  place: number;
+  gained: number; // очки за текущий вопрос (с бонусом)
+  bonus: number; // из них бонус за серию
+  streak: number; // верных подряд
+};
 
 // Доска учителя
 export type LiveBoard = LiveCommon & {
@@ -250,6 +261,8 @@ export type LiveMe = LiveCommon & {
   myChoice: number | null;
   myPoints: number | null; // очки за этот вопрос (после конца времени)
   myCorrect: boolean | null;
+  myBonus: number | null; // бонус за серию в этом вопросе
+  streak: number; // верных подряд (после конца времени — с этим вопросом)
   score: number;
   correctCount: number;
   place: number | null;

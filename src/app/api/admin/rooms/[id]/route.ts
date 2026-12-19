@@ -1,7 +1,7 @@
 import { requireUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { HttpError, json, readJson, route } from "@/lib/http";
-import { finishLive, loadLive, nextStep, openQuestion } from "@/lib/live";
+import { finishLive, loadLive, nextStep, openQuestion, pauseStep } from "@/lib/live";
 import { jsonOrNull } from "@/lib/questions";
 import { getParticipants, getRoom, pickQuestions } from "@/lib/rooms";
 import { goalAt } from "@/lib/typing-goals";
@@ -23,7 +23,7 @@ export const GET = route(async (req, { id }) => {
 });
 
 // PATCH /api/admin/rooms/:id — { action: "start" }, { action: "finish" }, { action: "extend", minutes }
-// или (игра на доске) { action: "next", n, phase } — «Дальше»
+// или (игра на доске) { action: "next" | "pause" | "resume", n, phase } — «Дальше», «Пауза», «Продолжить»
 export const PATCH = route(async (req, { id }) => {
   await requireUser(req, "admin");
   const { action, minutes, n, phase } = await readJson<{ action?: string; minutes?: number; n?: number; phase?: string }>(
@@ -34,6 +34,10 @@ export const PATCH = route(async (req, { id }) => {
 
   if (action === "next") {
     await nextStep(db, await loadLive(db, room), { n, phase });
+    return json({ ok: true });
+  }
+  if (action === "pause" || action === "resume") {
+    await pauseStep(db, await loadLive(db, room), { n, phase }, action === "pause");
     return json({ ok: true });
   }
 

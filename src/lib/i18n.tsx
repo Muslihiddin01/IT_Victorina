@@ -376,6 +376,9 @@ const RU = {
   liveOver: "Игра окончена",
   liveCorrectOf: (c: number, total: number) => `Верно: ${c} из ${total}`,
   liveAnotherCode: "Ввести другой код",
+  liveStreak: (n: number) => `${n} подряд`,
+  liveBonus: (n: number) => `бонус за серию +${n}`,
+  liveStreakHint: (n: number, bonus: number) => `Серия ${n} — верный ответ даст ещё +${bonus}`,
 };
 
 // В таджикском после числа слово не меняется: 1 савол, 5 савол.
@@ -672,6 +675,9 @@ const TJ: typeof RU = {
   liveOver: "Бозӣ тамом шуд",
   liveCorrectOf: (c, total) => `Дуруст: ${c} аз ${total}`,
   liveAnotherCode: "Рамзи дигар ворид кардан",
+  liveStreak: (n) => `${n} пай дар пай`,
+  liveBonus: (n) => `бонус барои силсила +${n}`,
+  liveStreakHint: (n, bonus) => `Силсила ${n} — ҷавоби дуруст боз +${bonus} медиҳад`,
 };
 
 const TEXT = { ru: RU, tj: TJ };
