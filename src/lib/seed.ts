@@ -4,7 +4,7 @@ import type { Db } from "./db";
 import { hashPassword, verifyPassword } from "./password";
 import { SEED_FIXES_V2 } from "./seed-fixes";
 import { SEED_TJ } from "./seed-tj";
-import { COURSE, COURSE_EXAM, IDE_QUESTION, type CourseTopic } from "./course";
+import { COURSE, COURSE_EXAM, IDE_QUESTION, REACT_TOPIC, type CourseTopic } from "./course";
 import { TOPIC_SLIDES } from "./course/slides";
 import type { WebQuestion } from "./seed-web";
 import { WEB_TOPICS } from "./seed-web";
@@ -674,6 +674,26 @@ const MIGRATIONS: [name: string, run: (db: Db) => Promise<void>][] = [
           [item.title, item.url, item.summary, item.summaryTj],
         );
       }
+    },
+  ],
+  [
+    "2026-12-no-block-tags",
+    // Учитель попросил убрать вопросы про блочные и строчные теги
+    async (db) => {
+      await db.query("DELETE FROM questions WHERE text IN ($1, $2)", [
+        "Какой тег — блочный (занимает всю ширину и начинается с новой строки)?",
+        "Какой тег — строчный (встаёт в строку рядом с текстом)?",
+      ]);
+    },
+  ],
+  [
+    "2026-12-react",
+    // Тема React. Если учитель уже создал тему с таким названием сам, не дублируем.
+    async (db) => {
+      const exists = await db.query("SELECT 1 FROM topics WHERE title = $1", [REACT_TOPIC.title]);
+      if (exists.length > 0) return;
+      const [{ max }] = await db.query<{ max: number }>("SELECT coalesce(max(position), 0)::int AS max FROM topics");
+      await addCourseTopic(db, REACT_TOPIC, max + 1);
     },
   ],
 ];
