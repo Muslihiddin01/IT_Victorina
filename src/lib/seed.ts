@@ -5,6 +5,7 @@ import { hashPassword, verifyPassword } from "./password";
 import { SEED_FIXES_V2 } from "./seed-fixes";
 import { SEED_TJ } from "./seed-tj";
 import { COURSE, COURSE_EXAM, IDE_QUESTION, REACT_TOPIC, type CourseTopic } from "./course";
+import { OPTIONS_V2 } from "./course/options-v2";
 import { TOPIC_SLIDES } from "./course/slides";
 import type { WebQuestion } from "./seed-web";
 import { WEB_TOPICS } from "./seed-web";
@@ -694,6 +695,28 @@ const MIGRATIONS: [name: string, run: (db: Db) => Promise<void>][] = [
       if (exists.length > 0) return;
       const [{ max }] = await db.query<{ max: number }>("SELECT coalesce(max(position), 0)::int AS max FROM topics");
       await addCourseTopic(db, REACT_TOPIC, max + 1);
+    },
+  ],
+  [
+    "2026-12-options-v2",
+    // Новые варианты ответов, чтобы правильный не был виден сразу. Только там, где варианты
+    // совпадают с курсом слово в слово: вопросы, которые учитель изменил сам, не трогаем.
+    async (db) => {
+      const course = [...COURSE, ...COURSE_EXAM, REACT_TOPIC].flatMap((topic) => topic.questions);
+      const old = new Map([...course, IDE_QUESTION].map((question) => [question[0], question]));
+      const rows = OPTIONS_V2.flatMap(([text, options, optionsTj]) => {
+        const question = old.get(text);
+        return question
+          ? [{ text, old_options: question[1], old_tj: question[4], new_options: options, new_tj: optionsTj }]
+          : [];
+      });
+      await db.query(
+        `UPDATE questions q SET options = f.new_options, options_tj = f.new_tj
+           FROM jsonb_to_recordset($1::text::jsonb)
+             AS f(text text, old_options jsonb, old_tj jsonb, new_options jsonb, new_tj jsonb)
+          WHERE q.text = f.text AND q.options = f.old_options AND q.options_tj = f.old_tj AND q.correct = 0`,
+        [JSON.stringify(rows)],
+      );
     },
   ],
 ];
