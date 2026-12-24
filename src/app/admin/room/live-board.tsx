@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import { CountUp } from "@/components/count-up";
-import { HolidayCorners } from "@/components/holiday";
 import { LiveBackdrop, nextOffset, SmoothBar, SmoothRing } from "@/components/live-ui";
 import {
   ArrowRightIcon,
@@ -148,7 +147,6 @@ export function LiveBoardScreen({ room }: { room: Room }) {
         className={`live-tone pointer-events-none fixed inset-0 ${phase === "reveal" ? "live-tone-good opacity-100" : "opacity-0"}`}
         aria-hidden
       />
-      {(phase === "lobby" || phase === "podium") && <HolidayCorners />}
       <TopBar data={data} room={room} sound={sound} />
       <main className="relative mx-auto flex w-full max-w-[1500px] flex-1 flex-col px-5 pb-6 sm:px-8">
         <ErrorText>{error}</ErrorText>

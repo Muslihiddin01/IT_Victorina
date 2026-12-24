@@ -2,7 +2,6 @@
 
 import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
 
-import { CandyCane, ChristmasTree, SantaHat, Snowfall, useHoliday } from "@/components/holiday";
 import { ArrowRightIcon, EnterIcon, InfoIcon, PlayIcon } from "@/components/icons";
 import { ErrorText, Spinner } from "@/components/ui";
 import { api } from "@/lib/client";
@@ -29,18 +28,6 @@ const GHOSTS: { key: string; style: CSSProperties }[] = [
   { key: "=", style: { top: "54%", right: "5%", fontSize: 22, rotate: "-6deg", animationDelay: "-5s" } },
   { key: "}", style: { bottom: "10%", right: "13%", fontSize: 32, rotate: "-12deg", animationDelay: "-6s" } },
 ];
-
-// Новогодние ёлка и леденец в нижних углах — позади формы. На телефоне их нет: там они налезали бы на текст
-function Holiday() {
-  const on = useHoliday();
-  if (!on) return null;
-  return (
-    <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 max-sm:hidden">
-      <ChristmasTree className="absolute -bottom-2 -left-4 w-24 opacity-90 sm:w-32 lg:left-[6%] lg:w-44" />
-      <CandyCane className="absolute -bottom-3 -right-2 w-12 rotate-12 opacity-90 sm:w-16 lg:right-[8%] lg:w-20" />
-    </div>
-  );
-}
 
 export default function LoginPage() {
   const [login, setLogin] = useState("");
@@ -83,8 +70,6 @@ export default function LoginPage() {
   return (
     <main className="login-bg relative isolate flex flex-1 flex-col overflow-hidden text-white">
       <div aria-hidden className="login-dots pointer-events-none absolute inset-0 -z-10" />
-      <Snowfall count={44} className="-z-10" />
-      <Holiday />
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 hidden select-none lg:block">
         {GHOSTS.map(({ key, style }) => (
           <span key={key} className="login-ghost" style={style}>
@@ -101,10 +86,7 @@ export default function LoginPage() {
       <div className="mx-auto flex w-full max-w-[26rem] flex-1 flex-col justify-center px-5 pb-10 pt-20 lg:py-16">
         <header className="text-center">
           <div className="flex items-start justify-center gap-2.5 text-[28px] lg:text-[34px]" aria-hidden>
-            <span className="keycap login-press relative size-[1.75em] -rotate-6">
-              I
-              <SantaHat className="-left-[0.42em] -top-[0.78em] w-[1.35em]" />
-            </span>
+            <span className="keycap login-press size-[1.75em] -rotate-6">I</span>
             <span className="keycap login-press mt-[0.3em] size-[1.75em] rotate-[5deg]" style={{ animationDelay: "0.4s" }}>
               T
             </span>

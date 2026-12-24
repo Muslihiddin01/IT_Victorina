@@ -5,7 +5,6 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import { CountUp } from "@/components/count-up";
-import { SantaHat } from "@/components/holiday";
 import { CheckIcon, ClockIcon, CrossIcon, FlameIcon } from "@/components/icons";
 import { LiveBackdrop, nextOffset, SmoothBar } from "@/components/live-ui";
 import { useMe } from "@/components/student-shell";
@@ -62,9 +61,8 @@ function Stage({
       <header className="relative mx-auto flex w-full max-w-lg items-center justify-between gap-3 px-4 pt-4">
         {left ?? (
           <span className="flex items-center gap-1.5" aria-hidden>
-            <span className="relative grid size-8 place-items-center rounded-[10px] bg-white font-display text-sm font-bold text-cobalt">
+            <span className="grid size-8 place-items-center rounded-[10px] bg-white font-display text-sm font-bold text-cobalt">
               I
-              <SantaHat className="-left-2.5 -top-4 w-8" />
             </span>
             <span className="grid size-8 place-items-center rounded-[10px] bg-white font-display text-sm font-bold text-cobalt">
               T

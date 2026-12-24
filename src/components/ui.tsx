@@ -1,7 +1,5 @@
 import type { ReactNode } from "react";
 
-import { SantaHat } from "@/components/holiday";
-
 // Код комнаты из отдельных клавиш: 4 8 2 1
 export function Keycaps({ value, className = "" }: { value: string; className?: string }) {
   return (
@@ -29,11 +27,8 @@ export function Logo({
   return (
     <span className="inline-flex items-center gap-2.5">
       <span className="flex gap-1 text-[13px]">
-        <span
-          className={`keycap relative size-[1.9em] ${light ? "" : "!bg-cobalt !text-white !shadow-[0_0.15em_0_var(--color-cobalt-edge)]"} -rotate-6`}
-        >
+        <span className={`keycap size-[1.9em] ${light ? "" : "!bg-cobalt !text-white !shadow-[0_0.15em_0_var(--color-cobalt-edge)]"} -rotate-6`}>
           I
-          <SantaHat className="-left-[0.45em] -top-[0.85em] w-[1.45em]" />
         </span>
         <span className={`keycap size-[1.9em] ${light ? "" : "!bg-cobalt !text-white !shadow-[0_0.15em_0_var(--color-cobalt-edge)]"} rotate-6`}>
           T
