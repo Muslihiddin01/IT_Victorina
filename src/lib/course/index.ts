@@ -7,7 +7,7 @@ import { MONTH_1 } from "./month1";
 import { IDE_QUESTION, MONTH_1_EXAM } from "./month1-exam";
 import { MONTH_2 } from "./month2";
 import { MONTH_2_EXAM } from "./month2-exam";
-import { REACT_TOPIC } from "./month3";
+import { REACT_TOPIC } from "./month2-react";
 
 export { IDE_QUESTION, REACT_TOPIC };
 

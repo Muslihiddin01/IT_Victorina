@@ -1,11 +1,11 @@
-// Курс, 3-й месяц: React (декабрь 2026).
+// Курс, 2-й месяц: React (декабрь 2026).
 // В каждом вопросе ПЕРВЫЙ вариант — правильный (в тесте варианты перемешиваются).
 // Таджикские варианты идут в том же порядке, что и русские.
 
 import type { CourseTopic } from "./index";
 
 export const REACT_TOPIC: CourseTopic = {
-  month: 3,
+  month: 2,
   title: "React",
   titleTj: "React",
   questions: [

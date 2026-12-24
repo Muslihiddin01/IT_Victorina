@@ -6,7 +6,7 @@ import { SEED_FIXES_V2 } from "./seed-fixes";
 import { SEED_TJ } from "./seed-tj";
 import { COURSE, COURSE_EXAM, IDE_QUESTION, REACT_TOPIC, type CourseTopic } from "./course";
 import { OPTIONS_V2 } from "./course/options-v2";
-import { TOPIC_SLIDES } from "./course/slides";
+import { TOPIC_SLIDES, type TopicSlides } from "./course/slides";
 import type { WebQuestion } from "./seed-web";
 import { WEB_TOPICS } from "./seed-web";
 
@@ -668,13 +668,7 @@ const MIGRATIONS: [name: string, run: (db: Db) => Promise<void>][] = [
     "2026-12-topic-slides",
     // Презентации уроков 1 и 2 и краткое содержание. Тему, где учитель уже что-то вписал сам, не трогаем.
     async (db) => {
-      for (const item of TOPIC_SLIDES) {
-        await db.query(
-          `UPDATE topics SET slides_url = $2, summary = $3, summary_tj = $4
-            WHERE title = $1 AND slides_url IS NULL AND summary = ''`,
-          [item.title, item.url, item.summary, item.summaryTj],
-        );
-      }
+      for (const item of TOPIC_SLIDES) await addTopicSlides(db, item);
     },
   ],
   [
@@ -719,7 +713,30 @@ const MIGRATIONS: [name: string, run: (db: Db) => Promise<void>][] = [
       );
     },
   ],
+  [
+    "2026-12-slides-it-world",
+    // Презентация урока 4 «Ҷаҳони IT» и краткое содержание — в тему «Мир IT»
+    async (db) => {
+      for (const item of TOPIC_SLIDES.filter((slides) => slides.title === "Мир IT")) await addTopicSlides(db, item);
+    },
+  ],
+  [
+    "2026-12-react-month2",
+    // Учитель перенёс React из 3-го месяца во 2-й
+    async (db) => {
+      await db.query("UPDATE topics SET month = 2 WHERE title = $1 AND month = 3", [REACT_TOPIC.title]);
+    },
+  ],
 ];
+
+// Тему, где учитель уже что-то вписал сам, не трогаем
+async function addTopicSlides(db: Db, item: TopicSlides) {
+  await db.query(
+    `UPDATE topics SET slides_url = $2, summary = $3, summary_tj = $4
+      WHERE title = $1 AND slides_url IS NULL AND summary = ''`,
+    [item.title, item.url, item.summary, item.summaryTj],
+  );
+}
 
 async function addCourseTopic(db: Db, topic: CourseTopic, position: number) {
   const [row] = await db.query<{ id: number }>(
