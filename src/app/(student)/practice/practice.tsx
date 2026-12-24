@@ -57,7 +57,7 @@ export function Practice() {
           <p className="mt-2 text-lg leading-relaxed text-muted">{t.practiceLead}</p>
           <ErrorText>{err(error)}</ErrorText>
 
-          {/* Печатание и JavaScript открываются здесь же: шапка остаётся, загружается только страница */}
+          {/* Печатание, Python и JavaScript открываются здесь же: шапка остаётся, загружается только страница */}
           <Link
             href="/typing"
             className="mt-6 flex w-full items-center gap-4 rounded-[20px] border-[1.5px] border-line bg-white p-4 text-left shadow-[0_4px_0_var(--color-line)] transition hover:border-key-edge active:translate-y-1 active:shadow-none"
@@ -69,6 +69,21 @@ export function Practice() {
             <span className="min-w-0 flex-1">
               <span className="block font-display text-lg font-bold leading-snug">{t.typingTitle}</span>
               <span className="block text-[15px] text-muted">{t.typingCardHint}</span>
+            </span>
+          </Link>
+
+          {/* Практика Python: основы программирования, разминка по символам и задачи */}
+          <Link
+            href="/py"
+            className="mt-3 flex w-full items-center gap-4 rounded-[20px] border-[1.5px] border-line bg-white p-4 text-left shadow-[0_4px_0_var(--color-line)] transition hover:border-key-edge active:translate-y-1 active:shadow-none"
+          >
+            <span className="flex gap-1 text-[15px]" aria-hidden>
+              <span className="keycap size-[1.9em] -rotate-6 !bg-green-soft !text-green-edge">#</span>
+              <span className="keycap size-[1.9em] rotate-6 !bg-green-soft !text-green-edge">:</span>
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-display text-lg font-bold leading-snug">Python</span>
+              <span className="block text-[15px] text-muted">{t.pyCardHint}</span>
             </span>
           </Link>
 

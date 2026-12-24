@@ -2,11 +2,15 @@
 
 import { CheckIcon } from "@/components/icons";
 import { Inline } from "@/components/rich-text";
+import { Spinner } from "@/components/ui";
 import type { Reply } from "@/lib/js/check";
 import { outputLines } from "@/lib/js/check";
-import type { Topic } from "@/lib/js/course";
-import { explainError, type ErrInfo } from "@/lib/js/errors";
+import type { Topic } from "@/lib/js/define";
+import type { ErrInfo } from "@/lib/js/errors";
 import { useLang } from "@/lib/i18n";
+import type { Practice } from "@/lib/practice/types";
+
+import { usePractice } from "./context";
 
 // Переход по практике: без темы — список тем, с темой — объяснение, с номером — задача
 export type Go = (topic?: string, task?: number) => void;
@@ -56,10 +60,50 @@ export function TaskChips({
   );
 }
 
+// Python большой: первый раз загружается несколько секунд, на медленном интернете — дольше
+export function LoadNote() {
+  const { t } = useLang();
+  const practice = usePractice();
+  const state = practice.useLoadState();
+  if (state === "ready") return null;
+  return (
+    <div role="status" className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl bg-cobalt-soft px-4 py-3 text-[15px] font-semibold text-cobalt-edge">
+      {state === "loading" ? (
+        <>
+          <Spinner /> {t.pyLoading}
+        </>
+      ) : (
+        <>
+          {t.pyLoadFailed}
+          <button className="btn btn-sm btn-soft" onClick={practice.warmUp}>
+            {t.pyLoadAgain}
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
+
+// Что сайт введёт вместо ученика, когда код спросит через input()
+export function InputNote({ input }: { input: string[] }) {
+  const { t } = useLang();
+  return (
+    <p className="text-[15px] text-muted">
+      ⌨️ {t.pyInput}{" "}
+      {input.map((value, i) => (
+        <span key={i}>
+          {i > 0 && ", "}
+          <code className="inline-code">{value}</code>
+        </span>
+      ))}
+    </p>
+  );
+}
+
 // Ошибка простыми словами + как её написал браузер (пригодится, чтобы привыкать к настоящим ошибкам)
 export function ErrorMessage({ error, code }: { error: ErrInfo; code: string }) {
   const { lang, t } = useLang();
-  const info = explainError(error, code, lang);
+  const info = usePractice().explain(error, code, lang);
   return (
     <div>
       <p className="font-sans font-semibold leading-snug">
@@ -72,9 +116,9 @@ export function ErrorMessage({ error, code }: { error: ErrInfo; code: string }) 
 }
 
 // Строка с ошибкой, которую подсветить в редакторе
-export function errorLineOf(reply: Reply | null, code: string) {
+export function errorLineOf(practice: Practice, reply: Reply | null, code: string) {
   const error = reply?.compileError ?? reply?.cases?.[0]?.error;
-  return error ? explainError(error, code, "ru").line : null;
+  return error ? practice.explain(error, code, "ru").line : null;
 }
 
 // Что вывел код: как консоль браузера. quiet — ошибку уже показали выше (в итоге проверки), не повторяем
@@ -91,7 +135,7 @@ export function OutputPanel({
   const run = reply.cases?.[0];
   const lines = run ? outputLines(run.logs, "text") : [];
   const error = quiet ? null : (reply.compileError ?? run?.error ?? null);
-  if (quiet && !lines.length) return null;
+  if (reply.loadFailed || (quiet && !lines.length)) return null; // о загрузке уже сказано в LoadNote
   return (
     <section aria-live="polite" className="code-font overflow-hidden rounded-2xl bg-[#0b1430] text-[#e8edf8]">
       <p className="border-b border-white/10 px-4 py-2 font-sans text-xs font-bold uppercase tracking-wider text-[#8f9cc0]">

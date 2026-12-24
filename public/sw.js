@@ -15,7 +15,7 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname.startsWith("/api/") && !isImage) return; // остальные данные всегда только с сервера
 
   // Файлы сборки (JS, CSS, шрифты) не меняются — берём из кэша, если есть
-  if (isImage || url.pathname.startsWith("/_next/static/") || /\.(woff2?|png|svg|ico)$/.test(url.pathname)) {
+  if (isImage || url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/pyodide/") || /\.(woff2?|png|svg|ico)$/.test(url.pathname)) {
     event.respondWith(
       caches.open(CACHE).then(async (cache) => {
         const cached = await cache.match(request);
@@ -28,8 +28,8 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Запуск кода в практике JavaScript: свежий файл из интернета, без интернета — сохранённый
-  if (url.pathname === "/js-runner.js") {
+  // Запуск кода в практике JavaScript и Python: свежий файл из интернета, без интернета — сохранённый
+  if (url.pathname === "/js-runner.js" || url.pathname === "/py-runner.js") {
     event.respondWith(
       fetch(request)
         .then((response) => {

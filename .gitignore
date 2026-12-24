@@ -43,3 +43,6 @@ next-env.d.ts
 # local database (PGlite)
 /.data/
 !.env.example
+
+# Python для браузера: копируется из node_modules перед dev и build
+/public/pyodide/

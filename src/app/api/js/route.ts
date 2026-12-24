@@ -1,11 +1,12 @@
 import { requireUser } from "@/lib/auth";
 import { getDb, ms } from "@/lib/db";
 import { HttpError, json, readJson, route } from "@/lib/http";
-import { findTask } from "@/lib/js/course";
+import { findPracticeTask } from "@/lib/practice/tasks";
 import type { JsSolved } from "@/lib/types";
 
 const MAX_CODE = 20000;
 
+// Практика кода — и JavaScript, и Python (у задач Python id начинается с «py-»).
 // GET /api/js — какие задачи ученик уже решил (и его код). У учителя список пустой.
 export const GET = route(async (req) => {
   const user = await requireUser(req);
@@ -24,7 +25,7 @@ export const GET = route(async (req) => {
 export const POST = route(async (req) => {
   const user = await requireUser(req, "student");
   const body = await readJson<{ taskId?: unknown; code?: unknown }>(req);
-  if (typeof body.taskId !== "string" || !findTask(body.taskId)) throw new HttpError(404, "Задача не найдена");
+  if (typeof body.taskId !== "string" || !findPracticeTask(body.taskId)) throw new HttpError(404, "Задача не найдена");
   if (typeof body.code !== "string" || !body.code.trim()) throw new HttpError(400, "Неверный формат запроса");
   if (body.code.length > MAX_CODE) throw new HttpError(400, "Слишком длинный код");
   const db = await getDb();

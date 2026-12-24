@@ -4,7 +4,8 @@ export type Lang = "ru" | "tj";
 export type L = { ru: string; tj: string };
 
 // Блок объяснения: абзац текста или пример кода, который можно запустить
-export type Block = { text: L } | { code: string | L };
+// input — что сайт «введёт» вместо ученика, если пример на Python спрашивает через input()
+export type Block = { text: L } | { code: string | L; input?: string[] };
 
 export type Rule = { pattern: RegExp; message: L };
 
@@ -20,6 +21,8 @@ export type Task = {
   // С остальными сайт подставляет значения в переменные ученика и запускает ещё раз — так ответ,
   // написанный вручную, не пройдёт, а в условиях проверятся все ветки.
   cases?: unknown[][];
+  // Python: задача с input() — что сайт «вводит» при каждом запуске (первый набор показан в условии)
+  inputs?: string[][];
   fn?: string; // задача на функцию: сравниваем, что она возвращает
   calls?: unknown[][]; // с какими аргументами её вызвать
   require?: Rule[]; // что обязательно должно быть в коде (например, цикл)
@@ -28,7 +31,7 @@ export type Task = {
   hint?: L;
   // Что нового в этой задаче: 1–2 предложения и маленький пример — с другими значениями, не сам ответ.
   // Показывается над условием; что выведет пример, сайт считает сам, запуская его.
-  learn?: { text: L; code: string | L };
+  learn?: { text: L; code: string | L; input?: string[] };
 };
 
 export type Topic = {

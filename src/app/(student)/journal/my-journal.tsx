@@ -10,7 +10,9 @@ import { ErrorText, PageLoader } from "@/components/ui";
 import { api } from "@/lib/client";
 import { GRADE_KEYS, gradeOf } from "@/lib/grades";
 import { RU_TEXT, useLang, type Lang } from "@/lib/i18n";
-import { pick, TOPICS } from "@/lib/js/course";
+import { TOPICS } from "@/lib/js/course";
+import { pick, type Topic } from "@/lib/js/define";
+import { PY_TOPICS } from "@/lib/py/course";
 import type { MyJournal, MyJournalTest } from "@/lib/types";
 
 const MONTHS_TJ = ["январ", "феврал", "март", "апрел", "май", "июн", "июл", "август", "сентябр", "октябр", "ноябр", "декабр"];
@@ -66,7 +68,8 @@ function Journal({ data }: { data: MyJournal }) {
   const grades = data.tests.map(partOf).filter((part): part is number => part !== null).map((part) => gradeOf(part, data.grades));
   const average = grades.length ? grades.reduce((sum, grade) => sum + grade, 0) / grades.length : null;
   const { best, goal } = data.typing;
-  const passedTopics = TOPICS.filter((topic) => (data.js[topic.id] ?? 0) >= topic.tasks.length).length;
+  const allTopics = [...PY_TOPICS, ...TOPICS];
+  const passedTopics = allTopics.filter((topic) => (data.js[topic.id] ?? 0) >= topic.tasks.length).length;
 
   return (
     <div className="mt-6 space-y-8">
@@ -87,15 +90,16 @@ function Journal({ data }: { data: MyJournal }) {
           tone={best !== null && best >= goal ? "good" : undefined}
         />
         <Stat
-          label={t.journalJsTopics}
-          value={`${passedTopics} / ${TOPICS.length}`}
+          label={t.journalCodeTopics}
+          value={`${passedTopics} / ${allTopics.length}`}
           tone={passedTopics > 0 ? "good" : undefined}
         />
       </section>
 
       <Tests data={data} />
       <Typing best={best} goal={goal} />
-      <JsTopics solved={data.js} />
+      <CodeTopics title="Python" path="/py" topics={PY_TOPICS} solved={data.js} />
+      <CodeTopics title="JavaScript" path="/js" topics={TOPICS} solved={data.js} />
     </div>
   );
 }
@@ -190,30 +194,40 @@ function Typing({ best, goal }: { best: number | null; goal: number }) {
   );
 }
 
-// Темы JavaScript по порядку: сколько задач решено, пройденная тема — с галочкой
-function JsTopics({ solved }: { solved: Record<string, number> }) {
+// Темы Python или JavaScript по порядку: сколько задач решено, пройденная тема — с галочкой
+function CodeTopics({
+  title,
+  path,
+  topics,
+  solved,
+}: {
+  title: string;
+  path: string;
+  topics: Topic[];
+  solved: Record<string, number>;
+}) {
   const { lang, t } = useLang();
-  const tasks = Object.values(solved).reduce((sum, n) => sum + n, 0);
-  const all = TOPICS.reduce((sum, topic) => sum + topic.tasks.length, 0);
-  const passed = TOPICS.filter((topic) => (solved[topic.id] ?? 0) >= topic.tasks.length).length;
+  const tasks = topics.reduce((sum, topic) => sum + (solved[topic.id] ?? 0), 0);
+  const all = topics.reduce((sum, topic) => sum + topic.tasks.length, 0);
+  const passed = topics.filter((topic) => (solved[topic.id] ?? 0) >= topic.tasks.length).length;
   return (
     <section>
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="font-display text-xl font-bold">{t.jsTitle}</h2>
-        <Link href="/js" className="text-[15px] font-semibold text-cobalt">
+        <h2 className="font-display text-xl font-bold">{title}</h2>
+        <Link href={path} className="text-[15px] font-semibold text-cobalt">
           {t.journalToJs} →
         </Link>
       </div>
-      <p className="mt-1 text-sm text-muted">{t.jsProgress(passed, TOPICS.length, tasks, all)}</p>
+      <p className="mt-1 text-sm text-muted">{t.jsProgress(passed, topics.length, tasks, all)}</p>
       <ol className="mt-3 space-y-2">
-        {TOPICS.map((topic, i) => {
+        {topics.map((topic, i) => {
           const done = Math.min(solved[topic.id] ?? 0, topic.tasks.length);
           const total = topic.tasks.length;
           const complete = done === total;
           return (
             <li key={topic.id}>
               <Link
-                href={`/js?topic=${topic.id}`}
+                href={`${path}?topic=${topic.id}`}
                 className="flex items-center gap-3 rounded-2xl border-[1.5px] border-line bg-white px-4 py-3 transition hover:border-key-edge"
               >
                 <span

@@ -2,17 +2,18 @@ import "server-only";
 
 import type { getDb } from "./db";
 import { ms } from "./db";
-import { findTask, TOPICS } from "./js/course";
+import type { Topic } from "./js/define";
+import { findPracticeTask } from "./practice/tasks";
 import type { JsTopicInfo, StudentJsTopic } from "./types";
 
 type Db = Awaited<ReturnType<typeof getDb>>;
 
 // Темы для журнала: название и сколько в ней задач
-export function jsTopicInfo(): JsTopicInfo[] {
-  return TOPICS.map((topic) => ({ id: topic.id, title: topic.title.ru, total: topic.tasks.length }));
+export function topicInfo(topics: Topic[]): JsTopicInfo[] {
+  return topics.map((topic) => ({ id: topic.id, title: topic.title.ru, total: topic.tasks.length }));
 }
 
-// Сколько задач каждой темы решил каждый ученик: userId → { тема → число }
+// Сколько задач каждой темы (JavaScript и Python) решил каждый ученик: userId → { тема → число }
 export async function jsCounts(db: Db, userIds: string[]) {
   const rows = await db.query<{ user_id: string; task_id: string }>(
     `SELECT user_id, task_id FROM js_solutions
@@ -21,7 +22,7 @@ export async function jsCounts(db: Db, userIds: string[]) {
   );
   const counts = new Map<string, Record<string, number>>();
   for (const row of rows) {
-    const found = findTask(row.task_id); // задачу могли убрать из курса — тогда не считаем
+    const found = findPracticeTask(row.task_id); // задачу могли убрать из курса — тогда не считаем
     if (!found) continue;
     const mine = counts.get(row.user_id) ?? {};
     mine[found.topic.id] = (mine[found.topic.id] ?? 0) + 1;
@@ -31,13 +32,13 @@ export async function jsCounts(db: Db, userIds: string[]) {
 }
 
 // Журнал ученика: по каждой теме — решённые задачи и его код
-export async function studentJs(db: Db, userId: string): Promise<StudentJsTopic[]> {
+export async function studentCode(db: Db, userId: string): Promise<(topics: Topic[]) => StudentJsTopic[]> {
   const rows = await db.query<{ task_id: string; code: string; solved_at: Date }>(
     "SELECT task_id, code, solved_at FROM js_solutions WHERE user_id = $1::uuid",
     [userId],
   );
   const byTask = new Map(rows.map((row) => [row.task_id, row]));
-  return TOPICS.map((topic) => ({
+  return (topics) => topics.map((topic) => ({
     id: topic.id,
     title: topic.title.ru,
     total: topic.tasks.length,

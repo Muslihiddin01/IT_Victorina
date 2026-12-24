@@ -34,14 +34,14 @@ const KEYWORDS = new Set([
 const LITERALS = new Set(["true", "false", "null", "undefined", "NaN", "Infinity"]);
 const BUILTINS = new Set(["console", "Math", "Number", "String", "Array", "Object", "JSON", "Boolean", "parseInt"]);
 
-// Python — только для подсветки (домашки с кодом)
+// Python — подсветка и требования к коду
 export type CodeLang = "js" | "python";
 const PY_KEYWORDS = new Set([
   "if", "elif", "else", "for", "while", "in", "not", "and", "or", "def", "return", "break", "continue", "pass",
   "import", "from", "as", "class", "try", "except", "finally", "raise", "with", "lambda", "global", "is",
 ]);
 const PY_LITERALS = new Set(["True", "False", "None"]);
-const PY_BUILTINS = new Set(["print", "input", "int", "float", "str", "len", "range", "list", "dict", "round", "abs", "sum", "min", "max"]);
+const PY_BUILTINS = new Set(["print", "input", "int", "float", "str", "len", "range", "list", "dict", "round", "abs", "sum", "min", "max", "sorted", "enumerate", "type", "bool", "set", "tuple"]);
 
 export function tokenize(code: string, lang: CodeLang = "js"): Token[] {
   const py = lang === "python";
@@ -104,9 +104,9 @@ const isPunct = (token: Token | undefined, text: string) => token?.kind === "pun
 // Код для проверки требований к решению («выведи через console.log(name)»): без комментариев и без пробелов
 // перед скобкой и вокруг точки. Для JavaScript `console.log ()` и `student . name` — то же самое,
 // что `console.log()` и `student.name`, поэтому и проверка не должна их различать.
-export function codeForRules(code: string) {
+export function codeForRules(code: string, lang: CodeLang = "js") {
   // Комментарий превращается в пробелы: «// for» в комментарии не считается циклом, а слова вокруг не склеиваются
-  const tokens = tokenize(code).map((token): Token =>
+  const tokens = tokenize(code, lang).map((token): Token =>
     token.kind === "comment" ? { ...token, kind: "space", text: token.text.replace(/[^\n]/g, " ") } : token,
   );
   return tokens

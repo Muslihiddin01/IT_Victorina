@@ -116,7 +116,8 @@ export function Journal() {
         )}
       </section>
 
-      <JsSection topics={data.js} />
+      <JsSection title="Python" topics={data.py} />
+      <JsSection title="JavaScript" topics={data.js} />
 
       <section>
         <h2 className="font-display text-lg font-bold">Все тесты</h2>
@@ -146,14 +147,14 @@ export function Journal() {
   );
 }
 
-// Практика JavaScript: темы, сколько задач решено и код ученика по каждой задаче
-function JsSection({ topics }: { topics: StudentJsTopic[] }) {
+// Практика Python или JavaScript: темы, сколько задач решено и код ученика по каждой задаче
+function JsSection({ title, topics }: { title: string; topics: StudentJsTopic[] }) {
   const passed = topics.filter((topic) => topic.solved.length === topic.total).length;
   const solved = topics.reduce((sum, topic) => sum + topic.solved.length, 0);
   const total = topics.reduce((sum, topic) => sum + topic.total, 0);
   return (
     <section>
-      <h2 className="font-display text-lg font-bold">Практика JavaScript</h2>
+      <h2 className="font-display text-lg font-bold">Практика {title}</h2>
       <p className="text-sm text-muted">
         Пройдено тем: {passed} из {topics.length} · решено задач: {solved} из {total}. Нажмите на тему, чтобы увидеть код
         ученика.

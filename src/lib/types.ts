@@ -67,7 +67,7 @@ export type ClassJournalStudent = {
   typingPassedAt: number | null; // когда впервые набрал текущую норму
   // roomId → результат; нет ключа — ученик не заходил в эту комнату
   results: Record<string, { score: number | null; total: number | null; submitted: boolean }>;
-  js: Record<string, number>; // тема JavaScript → сколько задач решено
+  js: Record<string, number>; // тема практики (JavaScript или Python) → сколько задач решено
 };
 export type ClassJournal = {
   groups: Group[];
@@ -77,9 +77,10 @@ export type ClassJournal = {
   rooms: ClassJournalRoom[]; // новые — первыми
   students: ClassJournalStudent[];
   jsTopics: JsTopicInfo[];
+  pyTopics: JsTopicInfo[];
 };
 
-// Практика JavaScript
+// Практика кода: JavaScript и Python
 export type JsSolved = { taskId: string; code: string; solvedAt: number };
 export type JsTopicInfo = { id: string; title: string; total: number };
 export type StudentJsTopic = JsTopicInfo & {
@@ -110,10 +111,11 @@ export type StudentJournal = {
   student: { id: string; name: string; login: string };
   tests: JournalTest[];
   js: StudentJsTopic[];
+  py: StudentJsTopic[];
 };
 
 // Журнал, который видит сам ученик: его тесты (без отметок о нарушениях), пороги оценок учителя,
-// рекорд печатания и сколько задач JavaScript решено в каждой теме
+// рекорд печатания и сколько задач JavaScript и Python решено в каждой теме
 export type MyJournalTest = Omit<JournalTest, "code" | "leaves" | "onlineCount" | "onlineMode">;
 export type MyJournal = {
   name: string;

@@ -3,13 +3,15 @@ import { getDb, ms } from "@/lib/db";
 import { getGroups } from "@/lib/groups";
 import { json, route } from "@/lib/http";
 import { finishExpiredRooms } from "@/lib/rooms";
-import { jsCounts, jsTopicInfo } from "@/lib/js-progress";
+import { TOPICS } from "@/lib/js/course";
+import { jsCounts, topicInfo } from "@/lib/js-progress";
+import { PY_TOPICS } from "@/lib/py/course";
 import type { ClassJournal, ClassJournalStudent } from "@/lib/types";
 import { goalAt, typingBests } from "@/lib/typing-goals";
 
 // GET /api/admin/journal?group=ID — общий журнал группы (group=none — ученики без группы).
 // Столбцы — тесты с вопросами, в которых был хоть один ученик группы; плюс лучший результат печатания
-// и пройденные темы JavaScript.
+// и пройденные темы Python и JavaScript.
 export const GET = route(async (req) => {
   await requireUser(req, "admin");
   const db = await getDb();
@@ -99,7 +101,8 @@ export const GET = route(async (req) => {
       running: room.status === "running",
     })),
     students: [...byId.values()],
-    jsTopics: jsTopicInfo(),
+    jsTopics: topicInfo(TOPICS),
+    pyTopics: topicInfo(PY_TOPICS),
   };
   return json(payload);
 });

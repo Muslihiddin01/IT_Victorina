@@ -15,6 +15,8 @@ export type Reply = {
   calls?: CallRun[];
   fnMissing?: boolean;
   timeout?: boolean;
+  missing?: string; // Python: какой переменной из условия нет в коде
+  loadFailed?: boolean; // Python не загрузился (нет интернета)
 };
 // codes — один и тот же код с разными значениями переменных: каждый запускается отдельно
 export type RunRequest = { codes: string[]; fn?: string; calls?: unknown[][] };
@@ -22,6 +24,7 @@ export type RunRequest = { codes: string[]; fn?: string; calls?: unknown[][] };
 export type Verdict =
   | { ok: true }
   | { ok: false; kind: "timeout" }
+  | { ok: false; kind: "loadFailed" }
   | { ok: false; kind: "missing"; name: string; value: string }
   | { ok: false; kind: "error"; error: ErrInfo; caseIndex: number | null; call: number | null }
   | { ok: false; kind: "output"; caseIndex: number; expected: string[]; got: string[]; line: number }
@@ -31,7 +34,7 @@ export type Verdict =
   | { ok: false; kind: "broken" };
 
 // Наборы значений переменных; у задачи без переменных — один пустой
-function valueSets(task: Task) {
+export function valueSets(task: Task) {
   return task.vars?.length && task.cases?.length ? task.cases : [[]];
 }
 
@@ -67,8 +70,8 @@ export function exampleRequest(task: Task, solution: string): RunRequest {
 }
 
 // Значения переменных в наборе с этим номером: «n = -3, m = 7»
-export function valuesText(task: Task, index: number) {
-  return (task.vars ?? []).map((name, i) => `${name} = ${formatValue(task.cases?.[index]?.[i])}`).join(", ");
+export function valuesText(task: Task, index: number, format: (value: unknown) => string = formatValue) {
+  return (task.vars ?? []).map((name, i) => `${name} = ${format(task.cases?.[index]?.[i])}`).join(", ");
 }
 
 // Вывод — по строкам. Пробелы в конце строк и пустые строки в самом конце не считаются.
@@ -78,17 +81,25 @@ export function outputLines(logs: Line[], key: "text" | "canon") {
   return lines;
 }
 
-export function judge(task: Task, lang: Lang, code: string, expected: Reply, actual: Reply): Verdict {
+// Чем языки отличаются при проверке: Python сам говорит, какой переменной нет, и свои строки вывода показывает без вопросов input
+export type JudgeOptions = { missing: (code: string) => { name: string; value: string } | null; clean: string; shown: "text" | "canon" };
+
+export function judge(
+  task: Task,
+  lang: Lang,
+  code: string,
+  expected: Reply,
+  actual: Reply,
+  options: JudgeOptions = { missing: (text) => missingVar(task, text), clean: codeForRules(code), shown: "text" },
+): Verdict {
+  if (expected.loadFailed || actual.loadFailed) return { ok: false, kind: "loadFailed" };
   if (actual.timeout) return { ok: false, kind: "timeout" };
   if (expected.timeout || expected.compileError || !expected.cases) return { ok: false, kind: "broken" };
   if (actual.compileError) return { ok: false, kind: "error", error: actual.compileError, caseIndex: null, call: null };
 
   // Переменные из условия ученик создаёт сам: без них не подставить другие значения
-  const vars = task.vars ?? [];
-  const missing = vars.findIndex((name) => !findDeclaration(code, name));
-  if (missing !== -1) {
-    return { ok: false, kind: "missing", name: vars[missing], value: formatValue(task.cases?.[0]?.[missing]) };
-  }
+  const missing = options.missing(code);
+  if (missing) return { ok: false, kind: "missing", ...missing };
 
   const cases = actual.cases ?? [];
   if (task.fn) {
@@ -116,8 +127,8 @@ export function judge(task: Task, lang: Lang, code: string, expected: Reply, act
           ok: false,
           kind: "output",
           caseIndex: i,
-          expected: outputLines(expected.cases[i].logs, "text"),
-          got: outputLines(run.logs, "text"),
+          expected: outputLines(expected.cases[i].logs, options.shown),
+          got: outputLines(run.logs, options.shown),
           line,
         };
       }
@@ -125,7 +136,7 @@ export function judge(task: Task, lang: Lang, code: string, expected: Reply, act
   }
 
   // Ответ верный — осталось проверить, решено ли так, как просили
-  const clean = codeForRules(code);
+  const clean = options.clean;
   for (const rule of task.forbid ?? []) {
     if (rule.pattern.test(clean)) return { ok: false, kind: "rule", message: pick(rule.message, lang) };
   }
@@ -133,4 +144,10 @@ export function judge(task: Task, lang: Lang, code: string, expected: Reply, act
     if (!rule.pattern.test(clean)) return { ok: false, kind: "rule", message: pick(rule.message, lang) };
   }
   return { ok: true };
+}
+
+function missingVar(task: Task, code: string) {
+  const vars = task.vars ?? [];
+  const index = vars.findIndex((name) => !findDeclaration(code, name));
+  return index === -1 ? null : { name: vars[index], value: formatValue(task.cases?.[0]?.[index]) };
 }

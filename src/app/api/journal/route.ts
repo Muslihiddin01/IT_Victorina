@@ -7,7 +7,7 @@ import { jsCounts } from "@/lib/js-progress";
 import type { MyJournal } from "@/lib/types";
 import { goalAt, typingBests } from "@/lib/typing-goals";
 
-// GET /api/journal — журнал самого ученика: его тесты и оценки, рекорд печатания, темы JavaScript.
+// GET /api/journal — журнал самого ученика: его тесты и оценки, рекорд печатания, темы Python и JavaScript.
 // Баллы ученик и так видит сразу после теста, поэтому здесь нет ничего нового — только всё в одном месте.
 // Отметок о нарушениях (уходил со страницы, включал интернет) здесь нет: их видит только учитель.
 export const GET = route(async (req) => {

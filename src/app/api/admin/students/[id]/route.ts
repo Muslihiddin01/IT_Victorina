@@ -3,7 +3,9 @@ import { getDb } from "@/lib/db";
 import { ms } from "@/lib/db";
 import { checkGroupId } from "@/lib/groups";
 import { HttpError, json, readJson, route } from "@/lib/http";
-import { studentJs } from "@/lib/js-progress";
+import { TOPICS } from "@/lib/js/course";
+import { studentCode } from "@/lib/js-progress";
+import { PY_TOPICS } from "@/lib/py/course";
 import { generatePassword } from "@/lib/students";
 import type { StudentJournal } from "@/lib/types";
 
@@ -11,7 +13,7 @@ function checkId(id: string) {
   if (!/^[0-9a-f-]{36}$/i.test(id)) throw new HttpError(404, "Ученик не найден");
 }
 
-// GET /api/admin/students/:id — журнал ученика: все его тесты по порядку и практика JavaScript
+// GET /api/admin/students/:id — журнал ученика: все его тесты по порядку и практика кода
 export const GET = route(async (req, { id }) => {
   await requireUser(req, "admin");
   checkId(id);
@@ -44,6 +46,7 @@ export const GET = route(async (req, { id }) => {
       ORDER BY coalesce(r.started_at, r.created_at)`,
     [id],
   );
+  const practice = await studentCode(db, id);
   const payload: StudentJournal = {
     student,
     tests: rows.map((row) => ({
@@ -61,7 +64,8 @@ export const GET = route(async (req, { id }) => {
       onlineCount: row.online_count,
       onlineMode: row.online_mode,
     })),
-    js: await studentJs(db, id),
+    js: practice(TOPICS),
+    py: practice(PY_TOPICS),
   };
   return json(payload);
 });

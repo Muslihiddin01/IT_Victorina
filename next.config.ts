@@ -16,6 +16,11 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        // Python для браузера: версия стоит в адресе, поэтому файлы никогда не меняются
+        source: "/pyodide/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+      {
         // Service worker должен всегда скачиваться свежим
         source: "/sw.js",
         headers: [

@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "predev": "node scripts/copy-pyodide.mjs",
     "dev": "next dev",
+    "prebuild": "node scripts/copy-pyodide.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint"
@@ -28,6 +30,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
+    "pyodide": "314.0.8",
     "tailwindcss": "4.3.3",
     "typescript": "^5"
   }
