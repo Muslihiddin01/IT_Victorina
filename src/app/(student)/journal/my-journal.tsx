@@ -13,6 +13,7 @@ import { RU_TEXT, useLang, type Lang } from "@/lib/i18n";
 import { TOPICS } from "@/lib/js/course";
 import { pick, type Topic } from "@/lib/js/define";
 import { PY_TOPICS } from "@/lib/py/course";
+import { PY_COURSE } from "@/lib/py/lessons";
 import type { MyJournal, MyJournalTest } from "@/lib/types";
 
 const MONTHS_TJ = ["январ", "феврал", "март", "апрел", "май", "июн", "июл", "август", "сентябр", "октябр", "ноябр", "декабр"];
@@ -68,7 +69,7 @@ function Journal({ data }: { data: MyJournal }) {
   const grades = data.tests.map(partOf).filter((part): part is number => part !== null).map((part) => gradeOf(part, data.grades));
   const average = grades.length ? grades.reduce((sum, grade) => sum + grade, 0) / grades.length : null;
   const { best, goal } = data.typing;
-  const allTopics = [...PY_TOPICS, ...TOPICS];
+  const allTopics = [...PY_COURSE, ...PY_TOPICS, ...TOPICS];
   const passedTopics = allTopics.filter((topic) => (data.js[topic.id] ?? 0) >= topic.tasks.length).length;
 
   return (
@@ -98,6 +99,7 @@ function Journal({ data }: { data: MyJournal }) {
 
       <Tests data={data} />
       <Typing best={best} goal={goal} />
+      <CodeTopics title={t.pyCourseTitle} path="/py/course" topics={PY_COURSE} solved={data.js} />
       <CodeTopics title="Python" path="/py" topics={PY_TOPICS} solved={data.js} />
       <CodeTopics title="JavaScript" path="/js" topics={TOPICS} solved={data.js} />
     </div>

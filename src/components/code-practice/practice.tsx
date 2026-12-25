@@ -101,7 +101,7 @@ function TopicList({ solved, go, card }: { solved: Map<string, string>; go: Go; 
       <Link href="/practice" className="text-[15px] font-semibold text-cobalt">
         ← {t.navPractice}
       </Link>
-      <h1 className="mt-3 font-display text-[28px] font-bold leading-tight">{title}</h1>
+      <h1 className="mt-3 font-display text-[28px] font-bold leading-tight">{pick(title, lang)}</h1>
       <p className="mt-2 text-lg leading-relaxed text-muted">{pick(lead, lang)}</p>
       <p className="mt-3 text-[15px] font-semibold text-ink">
         {passed === TOPICS.length ? `🎉 ${t.jsAllDone}` : t.jsProgress(passed, TOPICS.length, done, tasks)}

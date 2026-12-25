@@ -6,10 +6,10 @@ import type { ErrInfo } from "@/lib/js/errors";
 import type { CodeLang } from "@/lib/js/syntax";
 
 export type Practice = {
-  id: "js" | "py";
-  path: "/js" | "/py";
+  id: "js" | "py" | "course";
+  path: "/js" | "/py" | "/py/course";
   code: CodeLang;
-  title: string;
+  title: string | L;
   lead: L;
   placeholder: L;
   topics: Topic[];

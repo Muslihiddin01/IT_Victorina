@@ -5,6 +5,7 @@ import type { Practice } from "@/lib/practice/types";
 import { formatPy, judgePy, pyCheck, pyExample, pyExpected } from "./check";
 import { PY_TOPICS } from "./course";
 import { explainPyError } from "./errors";
+import { PY_COURSE } from "./lessons";
 import { getState, load, runPython, subscribe } from "./runner";
 
 export const PY_PRACTICE: Practice = {
@@ -31,4 +32,17 @@ export const PY_PRACTICE: Practice = {
     return { reply, verdict: judgePy(task, lang, code, expected, reply) };
   },
   explain: explainPyError,
+};
+
+// Курс «Python с нуля»: те же страницы и проверка, другие уроки
+export const PY_COURSE_PRACTICE: Practice = {
+  ...PY_PRACTICE,
+  id: "course",
+  path: "/py/course",
+  title: { ru: "Python с нуля", tj: "Python аз сифр" },
+  lead: {
+    ru: "Курс из коротких задач: сайт вводит данные, твой код выводит ответ. Решай по порядку, без AI.",
+    tj: "Курс аз масъалаҳои кӯтоҳ: сайт маълумот ворид мекунад, коди ту ҷавоб мебарорад. Бо тартиб, бе AI ҳал кун.",
+  },
+  topics: PY_COURSE,
 };

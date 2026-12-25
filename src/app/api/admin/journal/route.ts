@@ -6,6 +6,7 @@ import { finishExpiredRooms } from "@/lib/rooms";
 import { TOPICS } from "@/lib/js/course";
 import { jsCounts, topicInfo } from "@/lib/js-progress";
 import { PY_TOPICS } from "@/lib/py/course";
+import { PY_COURSE } from "@/lib/py/lessons";
 import type { ClassJournal, ClassJournalStudent } from "@/lib/types";
 import { goalAt, typingBests } from "@/lib/typing-goals";
 
@@ -103,6 +104,7 @@ export const GET = route(async (req) => {
     students: [...byId.values()],
     jsTopics: topicInfo(TOPICS),
     pyTopics: topicInfo(PY_TOPICS),
+    courseTopics: topicInfo(PY_COURSE),
   };
   return json(payload);
 });

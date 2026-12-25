@@ -8,6 +8,7 @@
     "prebuild": "node scripts/copy-pyodide.mjs",
     "build": "next build",
     "start": "next start",
+    "check:python": "node --experimental-strip-types --no-warnings scripts/check-python.mjs",
     "lint": "eslint"
   },
   "dependencies": {

@@ -23,6 +23,10 @@ function setTopicInUrl(topic: string | null) {
   window.history.replaceState(null, "", topic ? `/practice?topic=${topic}` : "/practice");
 }
 
+// Числа, а не сам курс: чтобы не загружать все задачи на эту страницу. Сверяет scripts/check-python.mjs
+const COURSE_LESSONS = 15;
+const COURSE_TASKS = 128;
+
 export function Practice() {
   const me = useMe();
   // Тема берётся из адреса: пункт меню «Тренировка» (/practice) всегда ведёт к списку тем
@@ -69,6 +73,21 @@ export function Practice() {
             <span className="min-w-0 flex-1">
               <span className="block font-display text-lg font-bold leading-snug">{t.typingTitle}</span>
               <span className="block text-[15px] text-muted">{t.typingCardHint}</span>
+            </span>
+          </Link>
+
+          {/* Курс «Python с нуля»: уроки по порядку, много коротких задач */}
+          <Link
+            href="/py/course"
+            className="mt-3 flex w-full items-center gap-4 rounded-[20px] border-[1.5px] border-line bg-white p-4 text-left shadow-[0_4px_0_var(--color-line)] transition hover:border-key-edge active:translate-y-1 active:shadow-none"
+          >
+            <span className="flex gap-1 text-[15px]" aria-hidden>
+              <span className="keycap size-[1.9em] -rotate-6 !bg-green-soft !text-green-edge">1</span>
+              <span className="keycap size-[1.9em] rotate-6 !bg-green-soft !text-green-edge">2</span>
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-display text-lg font-bold leading-snug">{t.pyCourseTitle}</span>
+              <span className="block text-[15px] text-muted">{t.pyCourseHint(COURSE_LESSONS, COURSE_TASKS)}</span>
             </span>
           </Link>
 

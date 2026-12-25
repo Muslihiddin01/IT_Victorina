@@ -38,7 +38,7 @@ export function ClassJournalView() {
 
   if (!data) return error ? <ErrorText>{error}</ErrorText> : <Spinner className="size-6 text-cobalt" />;
 
-  const { students, rooms, typingGoal, jsTopics, pyTopics } = data;
+  const { students, rooms, typingGoal, jsTopics, pyTopics, courseTopics } = data;
   const passed = students.filter((s) => s.typingBest !== null && s.typingBest >= typingGoal).length;
 
   return (
@@ -85,6 +85,10 @@ export function ClassJournalView() {
                   <span className="block font-normal">норма {typingGoal}</span>
                 </th>
                 <th className="border-b border-line bg-paper px-3 py-3 font-semibold">
+                  Python с нуля
+                  <span className="block font-normal">пройдено уроков</span>
+                </th>
+                <th className="border-b border-line bg-paper px-3 py-3 font-semibold">
                   Python
                   <span className="block font-normal">пройдено тем</span>
                 </th>
@@ -111,6 +115,7 @@ export function ClassJournalView() {
                   grades={grades}
                   jsTopics={jsTopics}
                   pyTopics={pyTopics}
+                  courseTopics={courseTopics}
                 />
               ))}
             </tbody>
@@ -163,6 +168,7 @@ function StudentLine({
   grades,
   jsTopics,
   pyTopics,
+  courseTopics,
 }: {
   student: ClassJournalStudent;
   rooms: ClassJournalRoom[];
@@ -170,6 +176,7 @@ function StudentLine({
   grades: Grades;
   jsTopics: JsTopicInfo[];
   pyTopics: JsTopicInfo[];
+  courseTopics: JsTopicInfo[];
 }) {
   const marks = rooms
     .map((room) => student.results[room.id])
@@ -207,6 +214,7 @@ function StudentLine({
           </span>
         )}
       </td>
+      <JsCell student={student} topics={courseTopics} />
       <JsCell student={student} topics={pyTopics} />
       <JsCell student={student} topics={jsTopics} />
       <td className="border-b border-line px-3 py-2.5 font-display text-lg font-bold group-last:border-b-0">

@@ -116,6 +116,7 @@ export function Journal() {
         )}
       </section>
 
+      <JsSection title="«Python с нуля»" topics={data.course} />
       <JsSection title="Python" topics={data.py} />
       <JsSection title="JavaScript" topics={data.js} />
 

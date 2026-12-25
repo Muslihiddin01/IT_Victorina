@@ -78,6 +78,7 @@ export type ClassJournal = {
   students: ClassJournalStudent[];
   jsTopics: JsTopicInfo[];
   pyTopics: JsTopicInfo[];
+  courseTopics: JsTopicInfo[]; // курс «Python с нуля»
 };
 
 // Практика кода: JavaScript и Python
@@ -112,6 +113,7 @@ export type StudentJournal = {
   tests: JournalTest[];
   js: StudentJsTopic[];
   py: StudentJsTopic[];
+  course: StudentJsTopic[]; // курс «Python с нуля»
 };
 
 // Журнал, который видит сам ученик: его тесты (без отметок о нарушениях), пороги оценок учителя,

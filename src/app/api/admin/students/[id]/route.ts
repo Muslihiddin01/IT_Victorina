@@ -6,6 +6,7 @@ import { HttpError, json, readJson, route } from "@/lib/http";
 import { TOPICS } from "@/lib/js/course";
 import { studentCode } from "@/lib/js-progress";
 import { PY_TOPICS } from "@/lib/py/course";
+import { PY_COURSE } from "@/lib/py/lessons";
 import { generatePassword } from "@/lib/students";
 import type { StudentJournal } from "@/lib/types";
 
@@ -66,6 +67,7 @@ export const GET = route(async (req, { id }) => {
     })),
     js: practice(TOPICS),
     py: practice(PY_TOPICS),
+    course: practice(PY_COURSE),
   };
   return json(payload);
 });
