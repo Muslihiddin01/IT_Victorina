@@ -14,6 +14,7 @@ import { TOPICS } from "@/lib/js/course";
 import { pick, type Topic } from "@/lib/js/define";
 import { PY_TOPICS } from "@/lib/py/course";
 import { PY_COURSE } from "@/lib/py/lessons";
+import { PY_TYPING } from "@/lib/py/typing";
 import type { MyJournal, MyJournalTest } from "@/lib/types";
 
 const MONTHS_TJ = ["январ", "феврал", "март", "апрел", "май", "июн", "июл", "август", "сентябр", "октябр", "ноябр", "декабр"];
@@ -99,6 +100,7 @@ function Journal({ data }: { data: MyJournal }) {
 
       <Tests data={data} />
       <Typing best={best} goal={goal} />
+      <PyTypingLine solved={data.js} />
       <CodeTopics title={t.pyCourseTitle} path="/py/course" topics={PY_COURSE} solved={data.js} />
       <CodeTopics title="Python" path="/py" topics={PY_TOPICS} solved={data.js} />
       <CodeTopics title="JavaScript" path="/js" topics={TOPICS} solved={data.js} />
@@ -190,6 +192,28 @@ function Typing({ best, goal }: { best: number | null; goal: number }) {
         )}
         <Link href="/typing" className="mt-2 inline-block text-cobalt">
           {t.journalToTyping} →
+        </Link>
+      </div>
+    </section>
+  );
+}
+
+// Печатание Python: сколько текстов напечатано
+function PyTypingLine({ solved }: { solved: Record<string, number> }) {
+  const { t } = useLang();
+  const total = PY_TYPING.reduce((sum, topic) => sum + topic.tasks.length, 0);
+  const done = PY_TYPING.reduce((sum, topic) => sum + (solved[topic.id] ?? 0), 0);
+  return (
+    <section>
+      <h2 className="font-display text-xl font-bold">{t.ptTitle}</h2>
+      <div
+        className={`mt-3 rounded-2xl px-4 py-3 text-[15px] font-semibold ${
+          done >= total ? "bg-green-soft text-green-edge" : "bg-cobalt-soft text-cobalt-edge"
+        }`}
+      >
+        <p>{t.ptProgress(done, total)}</p>
+        <Link href="/py/type" className="mt-2 inline-block text-cobalt">
+          {t.ptTo} →
         </Link>
       </div>
     </section>

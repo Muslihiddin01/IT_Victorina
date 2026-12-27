@@ -9,6 +9,7 @@ import { CheckIcon, LeaveIcon, WifiIcon } from "@/components/icons";
 import { ErrorText, Spinner } from "@/components/ui";
 import { api, plural } from "@/lib/client";
 import { GRADE_KEYS, gradeOf, type Grades } from "@/lib/grades";
+import { readMark } from "@/lib/py/typing";
 import type { JournalTest, StudentJournal, StudentJsTopic } from "@/lib/types";
 
 const dateShort = (ts: number) => new Date(ts).toLocaleDateString("ru-RU", { day: "numeric", month: "short" });
@@ -116,6 +117,7 @@ export function Journal() {
         )}
       </section>
 
+      <TypingSection topics={data.pyTyping} />
       <JsSection title="«Python с нуля»" topics={data.course} />
       <JsSection title="Python" topics={data.py} />
       <JsSection title="JavaScript" topics={data.js} />
@@ -145,6 +147,44 @@ export function Journal() {
         )}
       </section>
     </div>
+  );
+}
+
+// Печатание Python: точность, скорость и ответ на вопрос по каждому напечатанному тексту
+function TypingSection({ topics }: { topics: StudentJsTopic[] }) {
+  const texts = topics.flatMap((topic) => topic.solved.map((text) => ({ ...text, topic: topic.title, mark: readMark(text.code) })));
+  const total = topics.reduce((sum, topic) => sum + topic.total, 0);
+  return (
+    <section>
+      <h2 className="font-display text-lg font-bold">Печатание Python</h2>
+      <p className="text-sm text-muted">
+        Напечатано текстов: {texts.length} из {total}. Показана лучшая попытка и первый ответ на вопрос.
+      </p>
+      {texts.length > 0 && (
+        <ol className="panel mt-3 divide-y divide-line">
+          {texts.map(({ taskId, topic, title, solvedAt, mark }) => (
+            <li key={taskId} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5">
+              <span className="min-w-48 flex-1">
+                <span className="font-semibold">{title}</span>
+                <span className="block text-sm text-muted">
+                  {topic} · {dateLong(solvedAt)}
+                </span>
+              </span>
+              {mark && (
+                <>
+                  <span className="text-[15px] tabular-nums">
+                    <b>{mark.accuracy}%</b> · {mark.speed} зн/мин
+                  </span>
+                  <span className={`text-sm font-semibold ${mark.right ? "text-green-edge" : "text-red-edge"}`}>
+                    {mark.right ? "ответ верный" : "ответ неверный"}
+                  </span>
+                </>
+              )}
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
   );
 }
 

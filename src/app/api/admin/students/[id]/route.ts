@@ -7,6 +7,7 @@ import { TOPICS } from "@/lib/js/course";
 import { studentCode } from "@/lib/js-progress";
 import { PY_TOPICS } from "@/lib/py/course";
 import { PY_COURSE } from "@/lib/py/lessons";
+import { PY_TYPING } from "@/lib/py/typing";
 import { generatePassword } from "@/lib/students";
 import type { StudentJournal } from "@/lib/types";
 
@@ -68,6 +69,7 @@ export const GET = route(async (req, { id }) => {
     js: practice(TOPICS),
     py: practice(PY_TOPICS),
     course: practice(PY_COURSE),
+    pyTyping: practice(PY_TYPING),
   };
   return json(payload);
 });

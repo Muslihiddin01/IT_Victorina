@@ -26,6 +26,7 @@ function setTopicInUrl(topic: string | null) {
 // Числа, а не сам курс: чтобы не загружать все задачи на эту страницу. Сверяет scripts/check-python.mjs
 const COURSE_LESSONS = 15;
 const COURSE_TASKS = 128;
+const TYPING_TEXTS = 15;
 
 export function Practice() {
   const me = useMe();
@@ -73,6 +74,21 @@ export function Practice() {
             <span className="min-w-0 flex-1">
               <span className="block font-display text-lg font-bold leading-snug">{t.typingTitle}</span>
               <span className="block text-[15px] text-muted">{t.typingCardHint}</span>
+            </span>
+          </Link>
+
+          {/* Печатание Python: перепечатать код, увидеть вывод и ответить на вопрос */}
+          <Link
+            href="/py/type"
+            className="mt-3 flex w-full items-center gap-4 rounded-[20px] border-[1.5px] border-line bg-white p-4 text-left shadow-[0_4px_0_var(--color-line)] transition hover:border-key-edge active:translate-y-1 active:shadow-none"
+          >
+            <span className="flex gap-1 text-[15px]" aria-hidden>
+              <span className="keycap size-[1.9em] -rotate-6 !bg-cobalt-soft">(</span>
+              <span className="keycap size-[1.9em] rotate-6 !bg-cobalt-soft">)</span>
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-display text-lg font-bold leading-snug">{t.ptTitle}</span>
+              <span className="block text-[15px] text-muted">{t.ptCardHint(TYPING_TEXTS)}</span>
             </span>
           </Link>
 

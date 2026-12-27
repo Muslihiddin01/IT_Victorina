@@ -38,7 +38,7 @@ export function ClassJournalView() {
 
   if (!data) return error ? <ErrorText>{error}</ErrorText> : <Spinner className="size-6 text-cobalt" />;
 
-  const { students, rooms, typingGoal, jsTopics, pyTopics, courseTopics } = data;
+  const { students, rooms, typingGoal, jsTopics, pyTopics, courseTopics, typingTopics } = data;
   const passed = students.filter((s) => s.typingBest !== null && s.typingBest >= typingGoal).length;
 
   return (
@@ -85,6 +85,10 @@ export function ClassJournalView() {
                   <span className="block font-normal">норма {typingGoal}</span>
                 </th>
                 <th className="border-b border-line bg-paper px-3 py-3 font-semibold">
+                  Печатание Python
+                  <span className="block font-normal">пройдено разделов</span>
+                </th>
+                <th className="border-b border-line bg-paper px-3 py-3 font-semibold">
                   Python с нуля
                   <span className="block font-normal">пройдено уроков</span>
                 </th>
@@ -116,6 +120,7 @@ export function ClassJournalView() {
                   jsTopics={jsTopics}
                   pyTopics={pyTopics}
                   courseTopics={courseTopics}
+                  typingTopics={typingTopics}
                 />
               ))}
             </tbody>
@@ -126,7 +131,7 @@ export function ClassJournalView() {
         <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
           <span>Квадратики Python и JavaScript — темы по порядку:</span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="size-3.5 rounded-[4px] bg-green" /> пройдена (все задачи решены)
+            <span className="size-3.5 rounded-[4px] bg-green" /> пройдена (все задачи решены или тексты напечатаны)
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="size-3.5 rounded-[4px] bg-key-edge" /> начата
@@ -169,6 +174,7 @@ function StudentLine({
   jsTopics,
   pyTopics,
   courseTopics,
+  typingTopics,
 }: {
   student: ClassJournalStudent;
   rooms: ClassJournalRoom[];
@@ -177,6 +183,7 @@ function StudentLine({
   jsTopics: JsTopicInfo[];
   pyTopics: JsTopicInfo[];
   courseTopics: JsTopicInfo[];
+  typingTopics: JsTopicInfo[];
 }) {
   const marks = rooms
     .map((room) => student.results[room.id])
@@ -214,6 +221,7 @@ function StudentLine({
           </span>
         )}
       </td>
+      <JsCell student={student} topics={typingTopics} />
       <JsCell student={student} topics={courseTopics} />
       <JsCell student={student} topics={pyTopics} />
       <JsCell student={student} topics={jsTopics} />

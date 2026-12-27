@@ -8,6 +8,7 @@ import { loadPyodide } from "pyodide";
 register("./ts-resolve.mjs", import.meta.url);
 const { PY_TOPICS } = await import("../src/lib/py/course.ts");
 const { PY_COURSE } = await import("../src/lib/py/lessons/index.ts");
+const { PY_TYPING, TYPING_PASS } = await import("../src/lib/py/typing.ts");
 const { formatPy, judgePy, pyCheck, pyExpected } = await import("../src/lib/py/check.ts");
 const { outputLines } = await import("../src/lib/js/check.ts");
 const { pick, taskIn } = await import("../src/lib/js/define.ts");
@@ -69,10 +70,40 @@ for (const topic of [...PY_TOPICS, ...PY_COURSE]) {
     }
   }
 }
+// Печатание: код запускается, а правильный ответ — ровно то, что выведет изменённый код
+let texts = 0;
+for (const topic of PY_TYPING) {
+  for (const { id, title, code, input, ask } of topic.tasks) {
+    texts++;
+    if (ids.has(id) || !id.startsWith(`${topic.id}-`)) fail("id текста", id);
+    ids.add(id);
+    if (!title.ru || !title.tj || !ask.why.ru || !ask.why.tj) fail("нет перевода", id);
+    if (/[^\x20-\x7e\n]/.test(code) || /[ ]\n|\s$/.test(code)) fail("лишние знаки в коде", id);
+    if (code.length < 20) fail(`короткий текст: ${TYPING_PASS}% нельзя получить с одной ошибкой`, id);
+    if (!ask.change === !ask.input) fail("в вопросе нужно что-то одно: change или input", id);
+    if (ask.change && code.split(ask.change[0]).length !== 2) fail("change должен встречаться один раз", id);
+    const output = (text, values) => {
+      const reply = run({ codes: [{ code: text, input: values }] });
+      if (reply.compileError || reply.timeout || reply.cases[0].error) fail("текст с ошибкой", id, JSON.stringify(reply));
+      return outputLines(reply.cases?.[0].logs ?? [], "canon"); // без введённых значений
+    };
+    const now = output(code, input);
+    const after = output(ask.change ? code.replace(ask.change[0], () => ask.change[1]) : code, ask.input ?? input);
+    const at = ask.was ? now.lastIndexOf(ask.was) : 0;
+    if (at === -1) fail("такой строки нет в выводе", id, ask.was);
+    const answer = (lines) => (ask.was ? lines[at] : lines.join("\n"));
+    if (answer(after) !== ask.options[0]) fail("неверный ответ", id, JSON.stringify(after));
+    if (answer(now) === ask.options[0]) fail("изменение ничего не меняет", id);
+    if (new Set(ask.options).size !== 3) fail("нужно 3 разных варианта", id);
+    if (only) console.log(id, code.length, "зн.", now.join(" | "), "=>", after.join(" | "));
+  }
+}
 const card = readFileSync(new URL("../src/app/(student)/practice/practice.tsx", import.meta.url), "utf8");
 const count = PY_COURSE.reduce((sum, topic) => sum + topic.tasks.length, 0);
 if (!card.includes(`COURSE_LESSONS = ${PY_COURSE.length};`) || !card.includes(`COURSE_TASKS = ${count};`)) {
   fail(`карточка курса: должно быть ${PY_COURSE.length} уроков и ${count} задач`);
 }
+if (!card.includes(`TYPING_TEXTS = ${texts};`)) fail(`карточка печатания: должно быть ${texts} текстов`);
+console.log(`Текстов для печатания: ${texts}`);
 console.log(`Задач: ${tasks} (в курсе ${count}), ошибок: ${bad}`);
 process.exit(bad ? 1 : 0);

@@ -9,7 +9,7 @@ import { useLang } from "@/lib/i18n";
 // Ничего не сохраняется: можно проходить сколько угодно раз.
 
 // Символ → клавиша на английской раскладке; true — вместе с Shift
-const KEYS: Record<string, [key: string, shift: boolean]> = {
+export const KEYS: Record<string, [key: string, shift: boolean]> = {
   "(": ["9", true],
   ")": ["0", true],
   "[": ["[", false],
