@@ -47,36 +47,50 @@ export function TypingRound({
 }) {
   const { lang, t } = useLang();
   const code = text.code;
-  const [typed, setTyped] = useState(0); // сколько знаков напечатано верно
-  const [bad, setBad] = useState<string | null>(null); // неверный знак: пока его не сотрут, дальше нельзя
-  const [wrong, setWrong] = useState(0);
+  const [marks, setMarks] = useState<boolean[]>([]); // напечатанные знаки по порядку: верно или нет
+  const [bad, setBad] = useState<string | null>(null); // что нажали, если последний знак неверный
   const [focused, setFocused] = useState(false);
   const [speed, setSpeed] = useState(0);
   const [reply, setReply] = useState<Reply | null>(null);
   const startedAt = useRef<number | null>(null);
 
+  const typed = marks.length;
+  const wrong = marks.filter((ok) => !ok).length; // исправленные ошибки не считаются
   const done = typed === code.length;
-  const accuracy = Math.floor((code.length / (code.length + wrong)) * 100);
+  const accuracy = Math.floor(((code.length - wrong) / code.length) * 100);
   const passed = done && accuracy >= TYPING_PASS;
 
+  // Ошибка не останавливает: знак остаётся красным, печатаем дальше. Backspace — вернуться и исправить.
   function type(input: string) {
-    if (done || bad !== null || !input) return;
+    if (done || !input) return;
     const now = performance.now();
     startedAt.current ??= now;
-    let at = typed;
+    const next = [...marks];
+    let miss: string | null = null;
     for (const ch of input) {
+      const at = next.length;
       if (at === code.length) break;
+      if (ch === "\n" && code[at] !== "\n") {
+        // Лишняя буква в строке уже «заняла» место Enter: строка перешла сама, этот Enter не считаем
+        if (code[at - 1] === "\n" && !next[at - 1]) continue;
+        // Пропустил букву и нажал Enter чуть раньше: остаток строки — ошибка, но следующая строка не сбивается
+        const end = code.indexOf("\n", at);
+        if (end !== -1 && end - at <= 3) {
+          while (next.length < end) next.push(false);
+          next.push(true);
+          miss = ch;
+          continue;
+        }
+      }
       // Телефон ставит «умные» кавычки — это та же клавиша
       const plain = ch === "“" || ch === "”" ? '"' : ch === "’" || ch === "‘" ? "'" : ch;
-      if (plain !== code[at]) {
-        setBad(ch);
-        setWrong(wrong + 1);
-        break;
-      }
-      at += 1;
+      const ok = plain === code[at];
+      next.push(ok);
+      miss = ok ? null : ch;
     }
-    setTyped(at);
-    if (at === code.length) {
+    setMarks(next);
+    setBad(miss);
+    if (next.length === code.length) {
       setSpeed(Math.min(MAX_SPEED, Math.round((code.length * 60000) / Math.max(now - startedAt.current, 1))));
       PY_PRACTICE.run(code, text.input).then(setReply);
     }
@@ -85,8 +99,9 @@ export function TypingRound({
   function onKey(event: KeyboardEvent) {
     if (event.key === "Backspace") {
       event.preventDefault();
-      if (bad !== null) setBad(null);
-      else if (!done) setTyped(Math.max(0, typed - 1));
+      if (done) return;
+      setMarks(marks.slice(0, -1));
+      setBad(null);
     } else if (event.key === "Tab" && !event.shiftKey && !done) {
       // Tab — отступ. Shift + Tab работает как обычно: с клавиатуры можно уйти из поля
       event.preventDefault();
@@ -109,7 +124,7 @@ export function TypingRound({
         }`}
       >
         <span className="sr-only">{t.symField}</span>
-        <CodeText code={code} typed={typed} bad={bad !== null} />
+        <CodeText code={code} marks={marks} />
         {!done && (
           <textarea
             className="absolute inset-0 size-full cursor-text resize-none opacity-0"
@@ -132,14 +147,8 @@ export function TypingRound({
       {!done && (
         <>
           <div className="mt-4 flex min-h-12 flex-wrap items-center gap-x-4 gap-y-2" aria-live="polite">
-            {bad !== null ? (
-              /[Ѐ-ӿ№]/.test(bad) ? (
-                <p className="rounded-2xl bg-sun-soft px-4 py-3 font-semibold text-[#7a4f00]">
-                  {t.symLayout} {t.ptErase}
-                </p>
-              ) : (
-                <p className="rounded-2xl bg-red-soft px-4 py-3 font-semibold text-red-edge">{t.ptErase}</p>
-              )
+            {bad !== null && /[Ѐ-ӿ№]/.test(bad) ? (
+              <p className="rounded-2xl bg-sun-soft px-4 py-3 font-semibold text-[#7a4f00]">{t.symLayout}</p>
             ) : !focused ? (
               <p className="font-semibold text-cobalt">{t.typingTap}</p>
             ) : (
@@ -149,6 +158,7 @@ export function TypingRound({
           <p className="mt-2 text-sm tabular-nums text-muted">
             {t.ptNow(Math.round((typed / code.length) * 100), wrong)}
           </p>
+          {wrong > 0 && <p className="mt-3 rounded-2xl bg-red-soft px-4 py-3 font-semibold text-red-edge">{t.ptErase}</p>}
         </>
       )}
 
@@ -182,13 +192,13 @@ export function TypingRound({
   );
 }
 
-// Код: напечатанное — цветное, остальное — серое, как подсказка в пустом поле
-function CodeText({ code, typed, bad }: { code: string; typed: number; bad: boolean }) {
+// Код: напечатанное — цветное, ошибки — красные, остальное — серое, как подсказка в пустом поле
+function CodeText({ code, marks }: { code: string; marks: boolean[] }) {
   const kinds = useMemo(() => tokenize(code, "python").flatMap((token) => [...token.text].map(() => token.kind)), [code]);
   return (
     <pre className="code-font whitespace-pre-wrap break-words !text-[17px] !leading-[1.75] text-[#6f7fa8] sm:!text-[20px]">
       {[...code].map((ch, i) => {
-        if (i < typed) {
+        if (marks[i]) {
           const color = kinds[i] === "space" || kinds[i] === "name" ? "text-[#e8edf8]" : `tok-${kinds[i]}`;
           return (
             <span key={i} className={color}>
@@ -196,9 +206,9 @@ function CodeText({ code, typed, bad }: { code: string; typed: number; bad: bool
             </span>
           );
         }
-        if (i > typed) return <span key={i}>{ch}</span>;
-        const mark = bad ? "rounded-[3px] bg-red text-white" : "rounded-[3px] bg-sun text-[#14213d]";
-        // Конец строки не видно, поэтому на его месте стоит знак Enter
+        if (i > marks.length) return <span key={i}>{ch}</span>;
+        const mark = i < marks.length ? "rounded-[3px] bg-red text-white" : "rounded-[3px] bg-sun text-[#14213d]";
+        // Конец строки не видно, поэтому на его месте — знак Enter
         return ch === "\n" ? (
           <span key={i}>
             <span className={`${mark} px-1`}>↵</span>
