@@ -26,6 +26,7 @@ export const PY_PRACTICE: Practice = {
   warmUp: () => void load(),
   useLoadState: () => useSyncExternalStore(subscribe, getState, () => "loading"),
   run: (code, input) => runPython({ codes: [{ code, input }] }),
+  play: (code, answers, seed) => runPython({ codes: [{ code, input: answers, ask: true, seed }] }),
   example: (task, solution) => runPython(pyExample(task, solution)),
   async check(task, solution, code, lang) {
     const [expected, reply] = await Promise.all([runPython(pyExpected(task, solution)), runPython(pyCheck(task, code))]);

@@ -4,7 +4,7 @@
 import type { Reply } from "@/lib/js/check";
 
 export type PyRequest = {
-  codes: { code: string; values?: Record<string, unknown>; input?: string[] }[];
+  codes: { code: string; values?: Record<string, unknown>; input?: string[]; ask?: boolean; seed?: number }[];
   vars?: string[];
   fn?: string;
   calls?: unknown[][];
@@ -12,6 +12,7 @@ export type PyRequest = {
 
 // Меняется вместе с пакетом pyodide (проверяет scripts/copy-pyodide.mjs)
 const PYODIDE_VERSION = "314.0.8";
+const RUNNER = 2; // увеличить, если поменялся public/py-runner.js: иначе браузер может взять старый
 const TIMEOUT = 8000; // сам Python останавливает код через 3 секунды, это — запас на случай, если не смог
 
 export type PyState = "loading" | "ready" | "failed";
@@ -52,7 +53,7 @@ export function load(): Promise<boolean> {
       finish?.({ type: "crashed" });
     };
     try {
-      worker = new Worker(`/py-runner.js?v=${PYODIDE_VERSION}`, { type: "module" });
+      worker = new Worker(`/py-runner.js?v=${PYODIDE_VERSION}&r=${RUNNER}`, { type: "module" });
     } catch {
       fail();
       return;

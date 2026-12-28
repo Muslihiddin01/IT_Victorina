@@ -24,6 +24,7 @@ export const JS_PRACTICE: Practice = {
   warmUp,
   useLoadState: () => "ready",
   run: (code) => runCode(runRequest(code)),
+  play: (code) => runCode(runRequest(code)),
   example: (task, solution) => runCode(exampleRequest(task, solution)),
   async check(task, solution, code, lang) {
     const [expected, reply] = await Promise.all([

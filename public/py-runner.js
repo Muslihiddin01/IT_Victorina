@@ -2,10 +2,12 @@
 // Pyodide из /pyodide/<версия>/. Python загружается один раз и дальше остаётся наготове; каждый запуск — с чистыми
 // переменными. Долгий цикл останавливает сам Python (см. LIMIT), а если не смог — страница останавливает поток.
 //
-// Запрос:  { codes: [{ code, values?, input? }], vars?, fn?, calls? }
+// Запрос:  { codes: [{ code, values?, input?, ask?, seed? }], vars?, fn?, calls? }
 //   values — какие значения подставить в переменные ученика, input — что «введёт» сайт вместо input().
+//   ask — вводит сам ученик: когда ответы в input кончились, код останавливается на input() и ждёт (waiting).
+//   После ответа страница запускает код сначала, уже с этим ответом; seed — чтобы random при этом не менялся.
 //   vars — какие переменные ученик должен создать; fn/calls — имя функции и с какими аргументами её вызвать.
-// Ответ:   { compileError } или { missing?, cases: [{ logs, error }], calls?, fnMissing?, timeout? }
+// Ответ:   { compileError } или { missing?, cases: [{ logs, error, waiting? }], calls?, fnMissing?, timeout? }
 // logs — весь вывод: text — как на экране (с вопросами input и ответами), canon — только print, для сравнения.
 
 const HARNESS = String.raw`
@@ -22,10 +24,25 @@ class _Stop(BaseException):
 class _Overflow(BaseException):
     pass
 
+# Код дошёл до input(), а ответа ещё нет
+class _Wait(BaseException):
+    pass
+
+# Пустой except: не должен ловить остановку на input(), иначе цикл с ним никогда не закончится
+class _Bare(ast.NodeTransformer):
+    def visit_ExceptHandler(self, node):
+        self.generic_visit(node)
+        if node.type is None:
+            node.type = ast.copy_location(ast.Name("Exception", ast.Load()), node)
+        return node
+
 class _Out:
     def __init__(self):
         self.text, self.canon, self.lines, self.size = [], [], 0, 0
+        self.waiting = False
     def add(self, shown, printed):
+        if self.waiting:
+            return
         self.lines += shown.count("\n")
         self.size += len(shown)
         if self.lines > MAX_LINES or self.size > MAX_TEXT:
@@ -132,6 +149,9 @@ def _handle(request):
         def ask(prompt="", /):
             if not lines:
                 out.write(str(prompt))
+                if item.get("ask"):
+                    out.waiting = True
+                    raise _Wait()
                 raise EOFError("EOF when reading a line")
             answer = lines.pop(0)
             out.add(str(prompt) + answer + "\n", "")
@@ -140,19 +160,25 @@ def _handle(request):
             tree = ast.parse(item["code"], FILE)
             for name, value in (item.get("values") or {}).items():
                 _put(tree, name, value)
+            if item.get("ask"):
+                tree = _Bare().visit(tree)
+            random.seed(item.get("seed"))
             program = compile(tree, FILE, "exec")
             tools = dict(vars(builtins), input=ask)
             scope = {"__name__": "__main__", "__builtins__": tools}
             sys.stdout = out
             _guard(deadline, lambda: exec(program, scope))
         except _Stop:
-            reply["timeout"] = True
+            reply["timeout"] = not out.waiting
         except SystemExit:
             pass
         except BaseException as e:
             error = _error(e)
         finally:
             sys.stdout = sys.__stdout__
+        if out.waiting:
+            reply["cases"].append({"logs": out.logs(), "error": None, "waiting": True})
+            return reply
         reply["cases"].append({"logs": out.logs(), "error": error})
         if reply.get("timeout"):
             return reply

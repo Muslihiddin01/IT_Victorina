@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+
 import { CheckIcon } from "@/components/icons";
 import { Inline } from "@/components/rich-text";
 import { Spinner } from "@/components/ui";
@@ -85,17 +87,19 @@ export function LoadNote() {
 }
 
 // Что сайт введёт вместо ученика, когда код спросит через input()
-export function InputNote({ input }: { input: string[] }) {
+// own — вводит сам ученик в консоли, а это только пример, что ввести
+export function InputNote({ input, own }: { input: string[]; own?: "example" | "task" }) {
   const { t } = useLang();
   return (
     <p className="text-[15px] text-muted">
-      ⌨️ {t.pyInput}{" "}
+      ⌨️ {own ? t.pyInputOwn : t.pyInput}{" "}
       {input.map((value, i) => (
         <span key={i}>
           {i > 0 && ", "}
           <code className="inline-code">{value}</code>
         </span>
       ))}
+      {own === "task" && <>. {t.pyInputCheck}</>}
     </p>
   );
 }
@@ -121,19 +125,56 @@ export function errorLineOf(practice: Practice, reply: Reply | null, code: strin
   return error ? practice.explain(error, code, "ru").line : null;
 }
 
+// Строка консоли, где код ждёт input(): вопрос и поле для ответа
+function ConsoleInput({ prompt, onAnswer }: { prompt: string; onAnswer: (value: string) => void }) {
+  const { t } = useLang();
+  const [value, setValue] = useState("");
+  return (
+    <form
+      className="flex flex-wrap items-center gap-x-2 gap-y-2"
+      onSubmit={(event) => {
+        event.preventDefault();
+        onAnswer(value);
+      }}
+    >
+      {prompt && <span className="whitespace-pre-wrap break-words">{prompt}</span>}
+      <input
+        autoFocus
+        value={value}
+        onChange={(event) => setValue(event.target.value)}
+        aria-label={prompt.trim() || t.pyConsoleType}
+        placeholder={t.pyConsoleType}
+        autoComplete="off"
+        autoCapitalize="off"
+        spellCheck={false}
+        className="code-font min-w-0 flex-1 basis-40 rounded-lg border-[1.5px] border-[#5c78d6] bg-white/10 px-3 py-1.5 text-white outline-none placeholder:font-sans placeholder:text-sm placeholder:text-[#8f9cc0] focus:border-[#9db4ff]"
+      />
+      <button className="btn btn-sm btn-primary font-sans">{t.pyConsoleEnter}</button>
+    </form>
+  );
+}
+
 // Что вывел код: как консоль браузера. quiet — ошибку уже показали выше (в итоге проверки), не повторяем
 export function OutputPanel({
   reply,
   code,
   quiet = false,
+  step = 0,
+  onAnswer,
 }: {
   reply: Reply;
   code: string;
   quiet?: boolean;
+  step?: number; // сколько ответов уже ввели: на каждый input() — новое пустое поле
+  onAnswer?: (value: string) => void;
 }) {
   const { t } = useLang();
   const run = reply.cases?.[0];
-  const lines = run ? outputLines(run.logs, "text") : [];
+  const waiting = Boolean(run?.waiting && onAnswer);
+  // Когда код ждёт ответа, последняя строка — вопрос из input("...")
+  const raw = waiting ? run!.logs.map((line) => line.text).join("") : "";
+  const cut = raw.lastIndexOf("\n");
+  const lines = waiting ? (cut === -1 ? [] : raw.slice(0, cut).split("\n")) : run ? outputLines(run.logs, "text") : [];
   const error = quiet ? null : (reply.compileError ?? run?.error ?? null);
   if (reply.loadFailed || (quiet && !lines.length)) return null; // о загрузке уже сказано в LoadNote
   return (
@@ -143,7 +184,9 @@ export function OutputPanel({
       </p>
       <div className="max-h-80 overflow-auto px-4 py-3">
         {lines.length > 0 && <pre className="whitespace-pre-wrap break-words">{lines.join("\n")}</pre>}
-        {reply.timeout && !quiet ? (
+        {waiting ? (
+          <ConsoleInput key={step} prompt={raw.slice(cut + 1)} onAnswer={onAnswer!} />
+        ) : reply.timeout && !quiet ? (
           <p className="font-sans font-semibold text-[#ffb4b4]">{t.jsTimeout}</p>
         ) : error ? (
           <div className={`text-[#ffb4b4] ${lines.length ? "mt-3 border-t border-white/10 pt-3" : ""}`}>

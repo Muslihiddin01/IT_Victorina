@@ -13,6 +13,7 @@ import type { Me } from "@/lib/types";
 
 import { usePractice } from "./context";
 import { ErrorMessage, errorLineOf, InputNote, LoadNote, OutputPanel, solvedIn, TaskChips, type Go } from "./parts";
+import { useConsole } from "./use-console";
 
 // Черновик хранится в браузере у каждого ученика отдельно: обновление страницы код не стирает.
 // У гостя — только пока открыта вкладка: прогресс гостя не сохраняется, а за компьютер потом сядет другой.
@@ -65,9 +66,10 @@ export function TaskView({
 
   // Готового кода нет: ученик пишет всё сам, с пустого редактора
   const [code, setCode] = useState(() => readDraft(draft) ?? solved.get(task.id) ?? "");
-  const [reply, setReply] = useState<Reply | null>(null); // что вывел код на примере
+  const { reply, step, start, answer, show, busy: playing } = useConsole(practice); // что вывел код
   const [verdict, setVerdict] = useState<Verdict | null>(null);
-  const [busy, setBusy] = useState<"run" | "check" | null>(null);
+  const [checking, setChecking] = useState(false);
+  const busy = checking ? "check" : playing ? "run" : null;
   const [saving, setSaving] = useState<"no" | "yes" | "failed">("no");
   const [example, setExample] = useState<Reply | null>(null); // что должно получиться (считает эталон)
 
@@ -86,10 +88,8 @@ export function TaskView({
 
   async function run() {
     if (busy) return;
-    setBusy("run");
-    setReply(await practice.run(code, task.inputs?.[0]));
+    await start(code);
     setVerdict(null);
-    setBusy(null);
   }
 
   async function save(text: string) {
@@ -105,13 +105,13 @@ export function TaskView({
 
   async function check() {
     if (busy) return;
-    setBusy("check");
+    setChecking(true);
     const text = code;
     const { reply: actual, verdict: result } = await practice.check(task, view.solution, text, lang);
     // В консоли — вывод кода как есть (первый запуск), как после «Запустить»
-    setReply({ ...actual, cases: actual.cases?.slice(0, 1), calls: undefined });
+    show({ ...actual, cases: actual.cases?.slice(0, 1), calls: undefined });
     setVerdict(result);
-    setBusy(null);
+    setChecking(false);
     if (result.ok) {
       onSolved(task.id, text);
       save(text);
@@ -122,7 +122,7 @@ export function TaskView({
     if (code.trim() && !window.confirm(t.jsResetConfirm)) return;
     setCode("");
     writeDraft(draft, null);
-    setReply(null);
+    show(null);
     setVerdict(null);
   }
 
@@ -161,7 +161,7 @@ export function TaskView({
       <ExampleBox task={task} example={example} />
       {task.inputs && (
         <div className="mt-3">
-          <InputNote input={task.inputs[0]} />
+          <InputNote input={task.inputs[0]} own="task" />
         </div>
       )}
 
@@ -208,7 +208,7 @@ export function TaskView({
       )}
       {reply && (
         <div className="mt-4">
-          <OutputPanel reply={reply} code={code} quiet={shownAbove} />
+          <OutputPanel reply={reply} code={code} quiet={shownAbove} step={step} onAnswer={answer} />
         </div>
       )}
 

@@ -11,7 +11,6 @@ import { useMe } from "@/components/student-shell";
 import { ErrorText, PageLoader, Spinner } from "@/components/ui";
 import { api } from "@/lib/client";
 import { RU_TEXT, useLang } from "@/lib/i18n";
-import type { Reply } from "@/lib/js/check";
 import { pick, type Topic } from "@/lib/js/define";
 import type { Practice } from "@/lib/practice/types";
 import type { JsSolved } from "@/lib/types";
@@ -19,6 +18,7 @@ import type { JsSolved } from "@/lib/types";
 import { PracticeContext, usePractice } from "./context";
 import { errorLineOf, InputNote, LoadNote, OutputPanel, solvedIn, TaskChips, type Go } from "./parts";
 import { TaskView } from "./task-view";
+import { useConsole } from "./use-console";
 
 // extra — раздел перед темами со своей страницей (у Python — разминка по символам)
 type Extra = { topic: string; card: (open: () => void) => ReactNode; page: (back: () => void) => ReactNode };
@@ -195,14 +195,10 @@ function Example({ code: original, input }: { code: string; input?: string[] }) 
   const { t } = useLang();
   const practice = usePractice();
   const [code, setCode] = useState(original);
-  const [reply, setReply] = useState<Reply | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  async function run() {
-    setBusy(true);
-    setReply(await practice.run(code, input));
-    setBusy(false);
-  }
+  const { reply, busy, step, start, answer, show } = useConsole(practice);
+  const run = () => {
+    if (!busy) void start(code);
+  };
 
   return (
     <div className="space-y-2">
@@ -215,7 +211,7 @@ function Example({ code: original, input }: { code: string; input?: string[] }) 
         errorLine={errorLineOf(practice, reply, code)}
         lang={practice.code}
       />
-      {input && <InputNote input={input} />}
+      {input && <InputNote input={input} own="example" />}
       <div className="flex flex-wrap items-center gap-2">
         <button className="btn btn-sm btn-primary" disabled={busy} onClick={run}>
           {busy ? <Spinner /> : "▶"} {t.jsRun}
@@ -225,14 +221,14 @@ function Example({ code: original, input }: { code: string; input?: string[] }) 
             className="btn btn-sm btn-soft"
             onClick={() => {
               setCode(original);
-              setReply(null);
+              show(null);
             }}
           >
             {t.jsResetExample}
           </button>
         )}
       </div>
-      {reply && <OutputPanel reply={reply} code={code} />}
+      {reply && <OutputPanel reply={reply} code={code} step={step} onAnswer={answer} />}
     </div>
   );
 }

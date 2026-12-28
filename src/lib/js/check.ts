@@ -7,7 +7,7 @@ import { codeForRules } from "./syntax";
 import { findDeclaration, formatValue, withValues } from "./vars";
 
 export type Line = { text: string; canon: string };
-export type CaseRun = { logs: Line[]; error: ErrInfo | null };
+export type CaseRun = { logs: Line[]; error: ErrInfo | null; waiting?: boolean }; // waiting — ждёт ответа на input()
 export type CallRun = { value: Line | null; error: ErrInfo | null };
 export type Reply = {
   compileError?: ErrInfo;

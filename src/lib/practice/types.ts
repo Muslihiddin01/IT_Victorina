@@ -22,6 +22,8 @@ export type Practice = {
   // Загружается ли ещё запуск кода (Python большой); у JavaScript — всегда готов
   useLoadState: () => "ready" | "loading" | "failed";
   run: (code: string, input?: string[]) => Promise<Reply>;
+  // «Запустить» с консолью: на input() отвечает сам ученик, answers — что он уже ввёл
+  play: (code: string, answers: string[], seed: number) => Promise<Reply>;
   example: (task: Task, solution: string) => Promise<Reply>; // что должно получиться со значениями из условия
   check: (task: Task, solution: string, code: string, lang: Lang) => Promise<{ reply: Reply; verdict: Verdict }>;
   explain: (error: ErrInfo, code: string, lang: Lang) => { text: string; line: number | null; original: string };

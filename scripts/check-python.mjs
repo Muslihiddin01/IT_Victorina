@@ -70,6 +70,25 @@ for (const topic of [...PY_TOPICS, ...PY_COURSE]) {
     }
   }
 }
+// Консоль: код ждёт ответа на input(), а с ответами доходит до конца
+const play = (code, input) => run({ codes: [{ code, input, ask: true, seed: 7 }] });
+const consoleCases = [
+  // код, ответы, ждёт ли ещё, что на экране
+  ['print("a")\nn = input("Имя: ")\nprint("Hi", n)', [], true, "a\nИмя: "],
+  ['print("a")\nn = input("Имя: ")\nprint("Hi", n)', ["Ali"], false, "a\nИмя: Ali\nHi Ali\n"],
+  ["while True:\n    try:\n        n = int(input())\n        break\n    except:\n        print('no')\nprint(n)", ["x"], true, "x\nno\n"],
+  ["while True:\n    try:\n        n = int(input())\n        break\n    except:\n        print('no')\nprint(n)", ["x", "5"], false, "x\nno\n5\n5\n"],
+  ["try:\n    input('?')\nfinally:\n    print('end')", [], true, "?"],
+];
+for (const [code, input, waiting, text] of consoleCases) {
+  const [first] = play(code, input).cases;
+  if (Boolean(first.waiting) !== waiting || first.error || first.logs[0].text !== text) fail("консоль", code, JSON.stringify(first));
+}
+const guess = "import random\nprint(random.randint(1, 10**9))\ninput()";
+if (!play(guess, ["1"]).cases[0].logs[0].text.startsWith(play(guess, []).cases[0].logs[0].text)) {
+  fail("random меняется после ввода");
+}
+if (!play("while True:\n    pass", []).timeout) fail("бесконечный цикл не остановлен");
 // Печатание: код запускается, а правильный ответ — ровно то, что выведет изменённый код
 let texts = 0;
 for (const topic of PY_TYPING) {
