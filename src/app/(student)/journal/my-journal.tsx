@@ -110,7 +110,7 @@ function Journal({ data }: { data: MyJournal }) {
 
 function Stat({ label, value, hint, tone }: { label: string; value: string; hint?: string; tone?: "good" }) {
   return (
-    <div className="rounded-2xl bg-white px-4 py-3 shadow-[0_3px_0_var(--color-line)]">
+    <div className="rounded-2xl bg-white px-4 py-3 shadow-card">
       <p className="text-sm text-muted">{label}</p>
       <p className={`font-display text-2xl font-bold tabular-nums ${tone === "good" ? "text-green-edge" : "text-cobalt"}`}>
         {value}
@@ -129,7 +129,7 @@ function Tests({ data }: { data: MyJournal }) {
       {data.tests.length === 0 ? (
         <p className="mt-2 text-muted">{t.journalNoTests}</p>
       ) : (
-        <ol className="mt-3 divide-y divide-line overflow-hidden rounded-2xl border-[1.5px] border-line bg-white">
+        <ol className="mt-3 divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
           {[...data.tests].reverse().map((test) => {
             const part = partOf(test);
             return (
@@ -254,7 +254,7 @@ function CodeTopics({
             <li key={topic.id}>
               <Link
                 href={`${path}?topic=${topic.id}`}
-                className="flex items-center gap-3 rounded-2xl border-[1.5px] border-line bg-white px-4 py-3 transition hover:border-key-edge"
+                className="flex items-center gap-3 rounded-2xl border border-line bg-white px-4 py-3 transition hover:border-key-edge"
               >
                 <span
                   className={`grid size-8 flex-none place-items-center rounded-lg font-display text-sm font-bold ${

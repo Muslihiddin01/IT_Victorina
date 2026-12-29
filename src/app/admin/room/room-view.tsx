@@ -165,7 +165,7 @@ function RoomScreen({ id }: { id: string }) {
       <ErrorText>{error}</ErrorText>
 
       {room.status === "waiting" && (
-        <section className="overflow-hidden rounded-[28px] bg-cobalt p-6 text-white sm:p-10">
+        <section className="overflow-hidden rounded-3xl bg-cobalt p-6 text-white sm:p-10">
           <div className="flex flex-wrap items-center justify-between gap-8">
             <div>
               <p className="text-lg text-white/80">Код комнаты</p>
@@ -205,7 +205,7 @@ function RoomScreen({ id }: { id: string }) {
       )}
 
       {room.status === "running" && typing && (
-        <section className="flex flex-wrap items-center gap-x-10 gap-y-5 rounded-[28px] bg-white p-6 shadow-[0_4px_0_var(--color-line)]">
+        <section className="flex flex-wrap items-center gap-x-10 gap-y-5 rounded-3xl bg-white p-6 shadow-card">
           <div>
             <p className="text-muted">Печатают · {room.typingSec} секунд</p>
             <p className="font-display text-[44px] font-bold tabular-nums leading-tight">
@@ -243,7 +243,7 @@ function RoomScreen({ id }: { id: string }) {
       )}
 
       {room.status === "running" && !typing && (
-        <section className="flex flex-wrap items-center gap-x-10 gap-y-5 rounded-[28px] bg-white p-6 shadow-[0_4px_0_var(--color-line)]">
+        <section className="flex flex-wrap items-center gap-x-10 gap-y-5 rounded-3xl bg-white p-6 shadow-card">
           <div>
             <p className="text-muted">Осталось</p>
             <p
@@ -299,7 +299,7 @@ function RoomScreen({ id }: { id: string }) {
       )}
 
       {room.status === "finished" && (
-        <section className="rounded-[28px] bg-white p-6 shadow-[0_4px_0_var(--color-line)]">
+        <section className="rounded-3xl bg-white p-6 shadow-card">
           <p className="font-display text-lg font-bold">Тест завершён в {formatClock(room.finishedAt)}</p>
           {typing ? (
             <p className="mt-1 leading-relaxed text-muted">
@@ -375,7 +375,7 @@ function RoomScreen({ id }: { id: string }) {
             <UsersIcon /> Пока никто не вошёл. Список обновляется сам.
           </p>
         ) : (
-          <div className="mt-4 overflow-x-auto rounded-2xl border-[1.5px] border-line bg-white">
+          <div className="mt-4 overflow-x-auto rounded-2xl border border-line bg-white">
             <table className="w-full min-w-[720px] text-left text-[15px]">
               <thead className="border-b border-line bg-paper/60 text-sm text-muted">
                 <tr>
@@ -441,7 +441,7 @@ function QuestionStats({ questions, submitted }: { questions: RoomQuestion[]; su
           const percent = Math.round(part * 100);
           const tone = part >= 0.7 ? "bg-green" : part >= 0.4 ? "bg-sun" : "bg-red";
           return (
-            <li key={question.n} className="rounded-2xl border-[1.5px] border-line bg-white">
+            <li key={question.n} className="rounded-2xl border border-line bg-white">
               <details className="group">
                 <summary className="flex cursor-pointer list-none items-center gap-4 px-4 py-3">
                   <span className="min-w-0 flex-1">
@@ -532,7 +532,7 @@ function Answers({ p, questions }: { p: Participant; questions: RoomQuestion[] }
 
 function Stat({ label, value }: { label: string; value: number | string }) {
   return (
-    <div className="rounded-2xl bg-white px-4 py-3 shadow-[0_3px_0_var(--color-line)]">
+    <div className="rounded-2xl bg-white px-4 py-3 shadow-card">
       <p className="text-sm text-muted">{label}</p>
       <p className="font-display text-2xl font-bold text-cobalt">{value}</p>
     </div>

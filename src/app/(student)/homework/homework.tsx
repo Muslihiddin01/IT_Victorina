@@ -97,7 +97,7 @@ export function PenaltyCall({ id }: { id: number }) {
   return (
     <Link
       href={`/homework?penalty=${id}`}
-      className="mt-6 block rounded-[20px] bg-red p-4 text-white shadow-[0_4px_0_var(--color-red-edge)] transition active:translate-y-1 active:shadow-none"
+      className="mt-6 block rounded-2xl bg-red p-4 text-white transition active:scale-[0.99]"
     >
       <span className="block font-display text-xl font-bold">{t.penTitle}</span>
       <span className="mt-1 block text-[16px] leading-snug">{t.penBanner}</span>
@@ -120,7 +120,7 @@ function HomeworkList({ list, inGroup }: { list: MyHomework[]; inGroup: boolean 
       <p className="mt-2 text-lg leading-relaxed text-muted">{t.hwLead}</p>
 
       {list.length === 0 ? (
-        <p className="mt-6 rounded-2xl border-[1.5px] border-dashed border-line bg-white px-4 py-6 text-center text-muted">
+        <p className="mt-6 rounded-2xl border border-dashed border-line bg-white px-4 py-6 text-center text-muted">
           {inGroup ? t.hwEmpty : t.hwNoGroup}
         </p>
       ) : (
@@ -161,7 +161,7 @@ function HomeworkCard({ hw }: { hw: MyHomework }) {
     <li>
       <Link
         href={`/homework?id=${hw.id}`}
-        className={`block rounded-[20px] border-[1.5px] bg-white p-4 shadow-[0_4px_0_var(--color-line)] transition hover:border-key-edge active:translate-y-1 active:shadow-none ${
+        className={`block rounded-2xl border bg-white p-4 shadow-card transition hover:border-key-edge active:scale-[0.99] ${
           overdue ? "border-red/40" : "border-line"
         }`}
       >
@@ -253,7 +253,7 @@ function HomeworkView({ homework, onSaved }: { homework: MyHomework | null; onSa
         </span>
       </div>
       {homework.description && (
-        <p className="mt-4 whitespace-pre-wrap rounded-2xl bg-white px-4 py-3 text-[17px] leading-relaxed shadow-[0_2px_0_var(--color-line)]">
+        <p className="mt-4 whitespace-pre-wrap rounded-2xl bg-white px-4 py-3 text-[17px] leading-relaxed shadow-soft">
           {homework.description}
         </p>
       )}

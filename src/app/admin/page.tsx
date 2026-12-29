@@ -40,7 +40,7 @@ export default function RoomsPage() {
   }, []);
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[400px_1fr]">
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-[400px_1fr]">
       <NewRoom topics={topics} />
       <section>
         <h2 className="font-display text-xl font-bold">Комнаты</h2>
@@ -85,7 +85,7 @@ export default function RoomsPage() {
 
 function RoomList({ rooms }: { rooms: Room[] }) {
   return (
-    <ul className="mt-4 divide-y divide-line overflow-hidden rounded-2xl border-[1.5px] border-line bg-white">
+    <ul className="mt-4 divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
       {rooms.map((room) => (
         <li key={room.id}>
           <Link href={`/admin/room?id=${room.id}`} className="flex items-center gap-4 px-4 py-3.5 transition hover:bg-paper">
@@ -210,7 +210,7 @@ function NewRoom({ topics }: { topics: Topic[] }) {
             }}
             className={`rounded-xl px-2 py-2 text-[15px] leading-tight transition ${
               kind === value
-                ? "bg-white font-bold text-ink shadow-[0_2px_0_var(--color-line)]"
+                ? "bg-white font-bold text-ink shadow-soft"
                 : "font-semibold text-muted hover:text-ink"
             }`}
           >
@@ -276,7 +276,7 @@ function NewRoom({ topics }: { topics: Topic[] }) {
           ) : (
           <fieldset>
             <legend className="label">Время на тест</legend>
-            <div className="grid grid-cols-4 gap-2">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {DURATIONS.map((minutes) => (
                 <button
                   type="button"
@@ -321,31 +321,31 @@ function NewRoom({ topics }: { topics: Topic[] }) {
                 const ids = group.topics.map((topic) => topic.id);
                 const all = ids.every((id) => chosen.includes(id));
                 return (
-                  <div key={group.month ?? "none"} className="space-y-1">
-                    <label className="flex cursor-pointer items-center gap-3 rounded-lg px-1 py-1 hover:bg-paper">
+                  <div key={group.month ?? "none"} className="topic-group">
+                    <label className="topic-row topic-month">
                       <input
                         type="checkbox"
-                        className="size-5 accent-[var(--color-cobalt)]"
+                        className="size-5"
                         checked={all}
                         onChange={() =>
                           setSelected(all ? chosen.filter((id) => !ids.includes(id)) : [...new Set([...chosen, ...ids])])
                         }
                       />
-                      <span className="flex-1 text-[13px] font-bold uppercase tracking-wide text-muted">{monthTitle(group.month)}</span>
+                      <span className="flex-1">{monthTitle(group.month)}</span>
                     </label>
                     {group.topics.map((topic) => (
                       <label
                         key={topic.id}
-                        className="ml-6 flex cursor-pointer items-center gap-3 rounded-lg px-1 py-1 hover:bg-paper"
+                        className="topic-row"
                       >
                         <input
                           type="checkbox"
-                          className="size-5 accent-[var(--color-cobalt)]"
+                          className="size-5"
                           checked={chosen.includes(topic.id)}
                           onChange={() => toggle(topic.id)}
                         />
                         <span className="flex-1 text-[15px]">{topic.title}</span>
-                        <span className="text-sm text-muted">{topic.questionCount}</span>
+                        <span className="text-sm tabular-nums text-muted">{topic.questionCount}</span>
                       </label>
                     ))}
                   </div>

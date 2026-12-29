@@ -65,7 +65,7 @@ export function Practice() {
           {/* Печатание, Python и JavaScript открываются здесь же: шапка остаётся, загружается только страница */}
           <Link
             href="/typing"
-            className="mt-6 flex w-full items-center gap-4 rounded-[20px] border-[1.5px] border-line bg-white p-4 text-left shadow-[0_4px_0_var(--color-line)] transition hover:border-key-edge active:translate-y-1 active:shadow-none"
+            className="mt-6 flex w-full items-center gap-4 rounded-2xl border border-line bg-white p-4 text-left shadow-card transition hover:border-key-edge active:scale-[0.99]"
           >
             <span className="flex gap-1 text-[15px]" aria-hidden>
               <span className="keycap size-[1.9em] -rotate-6 !bg-cobalt-soft">A</span>
@@ -80,7 +80,7 @@ export function Practice() {
           {/* Печатание Python: перепечатать код, увидеть вывод и ответить на вопрос */}
           <Link
             href="/py/type"
-            className="mt-3 flex w-full items-center gap-4 rounded-[20px] border-[1.5px] border-line bg-white p-4 text-left shadow-[0_4px_0_var(--color-line)] transition hover:border-key-edge active:translate-y-1 active:shadow-none"
+            className="mt-3 flex w-full items-center gap-4 rounded-2xl border border-line bg-white p-4 text-left shadow-card transition hover:border-key-edge active:scale-[0.99]"
           >
             <span className="flex gap-1 text-[15px]" aria-hidden>
               <span className="keycap size-[1.9em] -rotate-6 !bg-cobalt-soft">(</span>
@@ -95,7 +95,7 @@ export function Practice() {
           {/* Курс «Python с нуля»: уроки по порядку, много коротких задач */}
           <Link
             href="/py/course"
-            className="mt-3 flex w-full items-center gap-4 rounded-[20px] border-[1.5px] border-line bg-white p-4 text-left shadow-[0_4px_0_var(--color-line)] transition hover:border-key-edge active:translate-y-1 active:shadow-none"
+            className="mt-3 flex w-full items-center gap-4 rounded-2xl border border-line bg-white p-4 text-left shadow-card transition hover:border-key-edge active:scale-[0.99]"
           >
             <span className="flex gap-1 text-[15px]" aria-hidden>
               <span className="keycap size-[1.9em] -rotate-6 !bg-green-soft !text-green-edge">1</span>
@@ -110,7 +110,7 @@ export function Practice() {
           {/* Практика Python: основы программирования, разминка по символам и задачи */}
           <Link
             href="/py"
-            className="mt-3 flex w-full items-center gap-4 rounded-[20px] border-[1.5px] border-line bg-white p-4 text-left shadow-[0_4px_0_var(--color-line)] transition hover:border-key-edge active:translate-y-1 active:shadow-none"
+            className="mt-3 flex w-full items-center gap-4 rounded-2xl border border-line bg-white p-4 text-left shadow-card transition hover:border-key-edge active:scale-[0.99]"
           >
             <span className="flex gap-1 text-[15px]" aria-hidden>
               <span className="keycap size-[1.9em] -rotate-6 !bg-green-soft !text-green-edge">#</span>
@@ -125,7 +125,7 @@ export function Practice() {
           {/* Практика JavaScript: темы, объяснения и задачи с запуском кода */}
           <Link
             href="/js"
-            className="mt-3 flex w-full items-center gap-4 rounded-[20px] border-[1.5px] border-line bg-white p-4 text-left shadow-[0_4px_0_var(--color-line)] transition hover:border-key-edge active:translate-y-1 active:shadow-none"
+            className="mt-3 flex w-full items-center gap-4 rounded-2xl border border-line bg-white p-4 text-left shadow-card transition hover:border-key-edge active:scale-[0.99]"
           >
             <span className="flex gap-1 text-[15px]" aria-hidden>
               <span className="keycap size-[1.9em] -rotate-6 !bg-sun-soft !text-[#7a4f00]">{"{"}</span>
@@ -145,7 +145,7 @@ export function Practice() {
             <div className="mt-6 space-y-3">
               {total > 0 && (
               <button
-                className="flex w-full items-center gap-4 rounded-[20px] bg-cobalt p-4 text-left text-white shadow-[0_5px_0_var(--color-cobalt-edge)] transition active:translate-y-1 active:shadow-none"
+                className="flex w-full items-center gap-4 rounded-2xl bg-cobalt p-4 text-left text-white transition active:scale-[0.99]"
                 onClick={() => open(ALL)}
               >
                 <span className="flex gap-1 text-[15px]" aria-hidden>
@@ -186,7 +186,7 @@ function TopicItem({ item, onOpen }: { item: PracticeTopic; onOpen: () => void }
   const summaryTj = lang === "tj" && item.summaryTj ? item.summaryTj : "";
   const summary = summaryTj || item.summary;
   const hasMaterials = Boolean(item.slidesUrl || summary);
-  const card = "rounded-2xl border-[1.5px] border-line bg-white shadow-[0_3px_0_var(--color-line)]";
+  const card = "rounded-2xl border border-line bg-white shadow-card";
   const titleRow = (
     <>
       <span lang={lang === "tj" && item.titleTj ? "tg" : "ru"} className="min-w-0 flex-1 font-semibold leading-snug">
@@ -200,7 +200,7 @@ function TopicItem({ item, onOpen }: { item: PracticeTopic; onOpen: () => void }
     return (
       <li>
         <button
-          className={`${card} flex w-full items-center gap-3 px-4 py-3 text-left transition hover:border-key-edge active:translate-y-[3px] active:shadow-none`}
+          className={`${card} flex w-full items-center gap-3 px-4 py-3 text-left transition hover:border-key-edge active:scale-[0.99]`}
           onClick={onOpen}
         >
           {titleRow}

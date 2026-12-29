@@ -127,7 +127,7 @@ export function Journal() {
         {data.tests.length === 0 ? (
           <p className="mt-3 text-muted">Ученик пока не заходил ни в одну комнату.</p>
         ) : (
-          <div className="mt-3 overflow-x-auto rounded-2xl border-[1.5px] border-line bg-white">
+          <div className="mt-3 overflow-x-auto rounded-2xl border border-line bg-white">
             <table className="w-full min-w-[640px] text-left text-[15px]">
               <thead className="border-b border-line bg-paper/60 text-sm text-muted">
                 <tr>
@@ -253,7 +253,7 @@ function JsTopicRow({ topic }: { topic: StudentJsTopic }) {
 function Stat({ label, value, hint, tone }: { label: string; value: string; hint?: string; tone?: "up" | "down" }) {
   const color = tone === "up" ? "text-green-edge" : tone === "down" ? "text-red-edge" : "text-cobalt";
   return (
-    <div className="rounded-2xl bg-white px-4 py-3 shadow-[0_3px_0_var(--color-line)]">
+    <div className="rounded-2xl bg-white px-4 py-3 shadow-card">
       <p className="text-sm text-muted">{label}</p>
       <p className={`font-display text-2xl font-bold ${color}`}>{value}</p>
       {hint && <p className="text-[13px] text-muted">{hint}</p>}
@@ -423,7 +423,7 @@ function Chart({ points, grades }: { points: Point[]; grades: Grades }) {
       )}
       {active && (
         <div
-          className="pointer-events-none absolute z-10 w-56 rounded-xl border-[1.5px] border-line bg-white px-3 py-2 text-sm shadow-[0_4px_0_var(--color-line)]"
+          className="pointer-events-none absolute z-10 w-56 rounded-xl border border-line bg-white px-3 py-2 text-sm shadow-card"
           style={{
             left: Math.min(Math.max(0, x(hover!) - 112), Math.max(0, width - 224)),
             top: y(active.part) > HEIGHT / 2 ? PAD.top : y(active.part) + 14,

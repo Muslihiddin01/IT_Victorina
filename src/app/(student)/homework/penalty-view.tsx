@@ -105,7 +105,7 @@ function PenaltyHeader({ label, remaining }: { label: string; remaining: number 
   const { t } = useLang();
   const urgent = remaining !== null && remaining < 3 * 60_000;
   return (
-    <div className="flex items-center justify-between gap-3 rounded-[20px] bg-red px-4 py-3 text-white shadow-[0_4px_0_var(--color-red-edge)]">
+    <div className="flex items-center justify-between gap-3 rounded-2xl bg-red px-4 py-3 text-white">
       <span className="font-display text-xl font-bold">{t.penTitle}</span>
       {remaining !== null && (
         <span className="text-right leading-tight">
@@ -127,11 +127,11 @@ function HomeworkStage({ data, now, onSaved }: { data: MyPenalty; now: number; o
       <PenaltyHeader label={t.penHwLeft} remaining={Math.max(0, data.hwEndsAt - now)} />
       <p className="mt-4 text-[17px] leading-relaxed">{t.penLead}</p>
       <ol className="mt-3 space-y-2">
-        <li className="flex gap-3 rounded-2xl bg-white px-4 py-3 shadow-[0_2px_0_var(--color-line)]">
+        <li className="flex gap-3 rounded-2xl bg-white px-4 py-3 shadow-soft">
           <b className="font-display text-red">1</b>
           <span>{t.penStepHw(data.hwMinutes)}</span>
         </li>
-        <li className="flex gap-3 rounded-2xl bg-white px-4 py-3 text-muted shadow-[0_2px_0_var(--color-line)]">
+        <li className="flex gap-3 rounded-2xl bg-white px-4 py-3 text-muted shadow-soft">
           <b className="font-display">2</b>
           <span>{t.penStepTest(data.total, data.testMinutes)}</span>
         </li>
@@ -139,7 +139,7 @@ function HomeworkStage({ data, now, onSaved }: { data: MyPenalty; now: number; o
 
       <h1 className="mt-7 font-display text-[24px] font-bold leading-tight">{hw.title}</h1>
       {hw.description && (
-        <p className="mt-3 whitespace-pre-wrap rounded-2xl bg-white px-4 py-3 text-[17px] leading-relaxed shadow-[0_2px_0_var(--color-line)]">
+        <p className="mt-3 whitespace-pre-wrap rounded-2xl bg-white px-4 py-3 text-[17px] leading-relaxed shadow-soft">
           {hw.description}
         </p>
       )}
@@ -279,7 +279,7 @@ function TestStage({
               aria-current={position === index ? "step" : undefined}
               aria-label={t.questionAria(position + 1, done)}
               className={`h-9 flex-1 rounded-lg font-display text-[13px] font-bold transition ${
-                done ? "bg-cobalt text-white shadow-[0_3px_0_var(--color-cobalt-edge)]" : "bg-white text-muted shadow-[0_3px_0_var(--color-line)]"
+                done ? "bg-cobalt text-white" : "bg-white text-muted shadow-card"
               } ${position === index ? "ring-2 ring-ink ring-offset-2 ring-offset-paper" : ""}`}
             >
               {position + 1}

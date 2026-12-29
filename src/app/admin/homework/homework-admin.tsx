@@ -96,7 +96,7 @@ function ListScreen() {
   }
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[420px_1fr]">
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-[420px_1fr]">
       <div>
         {group ? (
           <section className="panel p-5">
@@ -155,7 +155,7 @@ function HomeworkCard({ hw }: { hw: HomeworkListItem }) {
     <li>
       <Link
         href={`/admin/homework?id=${hw.id}`}
-        className="block rounded-2xl border-[1.5px] border-line bg-white p-4 transition hover:border-key-edge"
+        className="block rounded-2xl border border-line bg-white p-4 transition hover:border-key-edge"
       >
         <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
           <p className="font-display text-lg font-bold leading-snug">{hw.title}</p>
@@ -281,13 +281,13 @@ function HomeworkForm({
           {NEEDS.map((need) => (
             <label
               key={need.key}
-              className={`flex cursor-pointer items-center gap-3 rounded-xl border-[1.5px] px-3 py-2.5 transition ${
+              className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2.5 transition ${
                 needs[need.key] ? "border-cobalt bg-cobalt-soft" : "border-line bg-white hover:border-key-edge"
               }`}
             >
               <input
                 type="checkbox"
-                className="size-5 flex-none accent-cobalt"
+                className="size-5 flex-none"
                 checked={needs[need.key]}
                 onChange={(e) => setNeeds({ ...needs, [need.key]: e.target.checked })}
               />
@@ -341,7 +341,7 @@ function CodeTasksField({ tasks, onChange }: { tasks: CodeTask[]; onChange: (tas
       </p>
       <div className="space-y-2">
         {tasks.map((task, i) => (
-          <div key={i} className="space-y-2 rounded-xl border-[1.5px] border-line bg-white p-3">
+          <div key={i} className="space-y-2 rounded-xl border border-line bg-white p-3">
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-display font-bold">Задача {i + 1}</span>
               <div className="flex rounded-lg bg-paper p-0.5" role="radiogroup" aria-label={`Язык задачи ${i + 1}`}>
@@ -461,7 +461,7 @@ function DetailScreen({ id }: { id: string }) {
           />
         </section>
       ) : (
-        <section className="rounded-[28px] bg-white p-6 shadow-[0_4px_0_var(--color-line)]">
+        <section className="rounded-3xl bg-white p-6 shadow-card">
           <p className="text-[15px] font-semibold text-muted">Группа «{data.groupName}»</p>
           <h1 className="mt-1 font-display text-[26px] font-bold leading-tight">{homework.title}</h1>
           {homework.description && (
@@ -560,7 +560,7 @@ function DetailScreen({ id }: { id: string }) {
       {students.length === 0 ? (
         <p className="text-muted">В группе нет учеников.</p>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border-[1.5px] border-line bg-white">
+        <div className="overflow-x-auto rounded-2xl border border-line bg-white">
           <table className="w-full min-w-[720px] text-left text-[15px]">
             <thead className="border-b border-line bg-paper text-sm text-muted">
               <tr>
@@ -588,7 +588,7 @@ function Stat({ label, value, tone }: { label: string; value: string; tone?: "go
   const color =
     tone === "good" ? "text-green-edge" : tone === "warn" ? "text-[#7a4f00]" : tone === "bad" ? "text-red" : "text-ink";
   return (
-    <div className="rounded-2xl border-[1.5px] border-line bg-white px-4 py-3">
+    <div className="rounded-2xl border border-line bg-white px-4 py-3">
       <p className="text-sm text-muted">{label}</p>
       <p className={`font-display text-2xl font-bold ${color}`}>{value}</p>
     </div>

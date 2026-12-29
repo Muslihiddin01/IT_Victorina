@@ -73,7 +73,7 @@ export function StudentShell({ children }: { children: ReactNode }) {
       {penaltyId !== null && pathname !== "/homework" && (
         <Link
           href={`/homework?penalty=${penaltyId}`}
-          className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-red px-4 py-3 text-white shadow-[0_3px_0_var(--color-red-edge)]"
+          className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-red px-4 py-3 text-white"
         >
           <span className="text-[15px] font-semibold leading-snug">{t.penBanner}</span>
           <span className="flex-none rounded-lg bg-white px-3 py-1.5 text-sm font-bold text-red">{t.penOpen}</span>
@@ -152,12 +152,12 @@ function Tabs({ search, pending }: { search: string; pending: number }) {
       {tabs.map((tab) => {
         const here = tab.key === active;
         const className = `relative flex items-center justify-center rounded-xl px-1 py-2 text-center text-[13px] leading-tight transition sm:px-3 sm:text-[15px] ${
-          here ? "bg-white font-bold text-ink shadow-[0_2px_0_var(--color-line)]" : "font-semibold text-muted hover:text-ink"
+          here ? "bg-white font-bold text-ink shadow-soft" : "font-semibold text-muted hover:text-ink"
         }`;
         // Красный кружок с числом несданных домашних заданий
         const badge =
           tab.key === "homework" && pending > 0 ? (
-            <span className="absolute -right-1 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-red px-1 text-[11px] font-bold text-white shadow-[0_1px_0_var(--color-red-edge)]">
+            <span className="absolute -right-1 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-red px-1 text-[11px] font-bold text-white">
               {pending}
             </span>
           ) : null;

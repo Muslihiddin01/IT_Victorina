@@ -82,7 +82,7 @@ export function GradeBadge({ grade, className = "" }: { grade: number; className
 export function GradesEditor({ state, note }: { state: ReturnType<typeof useGrades>; note?: string }) {
   const { draft, ok, change, reset } = state;
   return (
-    <div className="w-72 rounded-2xl border-[1.5px] border-line bg-white p-4 shadow-[0_6px_0_var(--color-line)]">
+    <div className="w-72 rounded-2xl border border-line bg-white p-4 shadow-card">
       <p className="text-sm font-semibold">С какого процента ставить оценку</p>
       <div className="mt-3 space-y-2">
         {GRADE_KEYS.map((key) => (

@@ -15,7 +15,7 @@ export function QuestionImage({ id, className = "" }: { id: string | null | unde
     <img
       src={imageUrl(id)}
       alt=""
-      className={`max-h-[45vh] w-auto max-w-full rounded-2xl border-[1.5px] border-line bg-white object-contain ${className}`}
+      className={`max-h-[45vh] w-auto max-w-full rounded-2xl border border-line bg-white object-contain ${className}`}
     />
   );
 }

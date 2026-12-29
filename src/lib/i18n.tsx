@@ -882,7 +882,7 @@ export function LangSwitch({ tone = "light" }: { tone?: "light" | "dark" }) {
               active
                 ? tone === "dark"
                   ? "bg-white text-cobalt"
-                  : "bg-white text-ink shadow-[0_2px_0_var(--color-line)]"
+                  : "bg-white text-ink shadow-soft"
                 : tone === "dark"
                   ? "text-white/80 hover:text-white"
                   : "text-muted hover:text-ink"

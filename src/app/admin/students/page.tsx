@@ -58,7 +58,7 @@ export default function StudentsPage() {
   const target = group ? `в группу «${group.name}»` : "без группы";
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[400px_1fr]">
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-[400px_1fr]">
       <div className="space-y-6">
         <AddOne onAdd={add} target={target} />
         <AddMany onAdd={add} target={target} />
@@ -88,7 +88,7 @@ export default function StudentsPage() {
         ) : shown.length === 0 ? (
           <p className="mt-4 text-muted">В этой группе пока нет учеников. Добавьте их слева: по одному или списком.</p>
         ) : (
-          <ul className="mt-4 divide-y divide-line overflow-hidden rounded-2xl border-[1.5px] border-line bg-white">
+          <ul className="mt-4 divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
             {shown.map((student) => (
               <StudentRow key={student.id} student={student} groups={groups} onChange={load} />
             ))}

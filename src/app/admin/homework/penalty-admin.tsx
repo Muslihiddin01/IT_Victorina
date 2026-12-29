@@ -126,13 +126,13 @@ function StartPenalty({
               return (
                 <label
                   key={topic.id}
-                  className={`flex cursor-pointer items-center gap-2 rounded-xl border-[1.5px] px-3 py-1.5 text-[15px] transition ${
+                  className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-1.5 text-[15px] transition ${
                     on ? "border-cobalt bg-cobalt-soft font-semibold" : "border-line bg-white"
                   }`}
                 >
                   <input
                     type="checkbox"
-                    className="size-4 accent-cobalt"
+                    className="size-4"
                     checked={on}
                     onChange={() =>
                       setChosen((list) => (on ? (list ?? []).filter((id) => id !== topic.id) : [...(list ?? []), topic.id]))
@@ -187,7 +187,7 @@ function PenaltyCard({ penalty, onChange }: { penalty: PenaltyAdmin; onChange: (
   const done = penalty.students.filter((s) => s.stage === "done").length;
 
   return (
-    <div className={`rounded-2xl border-[1.5px] bg-white p-4 ${penalty.active ? "border-red/50" : "border-line"}`}>
+    <div className={`rounded-2xl border bg-white p-4 ${penalty.active ? "border-red/50" : "border-line"}`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <p className="font-display text-lg font-bold">

@@ -35,7 +35,7 @@ export function Logo({
         </span>
       </span>
       <span
-        className={`font-display text-[15px] font-semibold ${light ? "text-white" : "text-ink"} ${
+        className={`font-brand text-[15px] font-semibold ${light ? "text-white" : "text-ink"} ${
           compact ? "max-[440px]:hidden" : ""
         }`}
       >

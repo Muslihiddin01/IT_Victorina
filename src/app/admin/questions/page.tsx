@@ -163,7 +163,7 @@ export default function QuestionsPage() {
   }
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[300px_1fr]">
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-[300px_1fr]">
       <aside className="space-y-4">
         <h1 className="font-display text-xl font-bold">Темы</h1>
         <nav className="space-y-1">
@@ -342,7 +342,7 @@ function TopicButton({ active, onClick, title, count }: { active: boolean; onCli
     <button
       onClick={onClick}
       className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[15px] transition ${
-        active ? "bg-cobalt text-white shadow-[0_3px_0_var(--color-cobalt-edge)]" : "hover:bg-white"
+        active ? "bg-cobalt text-white" : "hover:bg-white"
       }`}
     >
       <span className="flex-1 leading-snug">{title}</span>
@@ -590,7 +590,7 @@ function TopicMaterialsCard({ topic, onSaved }: { topic: Topic; onSaved: () => P
 
   if (empty) {
     return (
-      <div className="flex flex-wrap items-center gap-3 rounded-2xl border-[1.5px] border-dashed border-line px-4 py-3">
+      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-dashed border-line px-4 py-3">
         <SlidesIcon className="size-5 text-muted" />
         <p className="flex-1 text-[15px] text-muted">У темы нет презентации и краткого содержания.</p>
         <button className="btn btn-soft btn-sm" onClick={() => setEditing(true)}>
@@ -721,7 +721,7 @@ function Editor({
   }
 
   return (
-    <form onSubmit={save} className="panel space-y-4 border-cobalt p-5 shadow-[0_4px_0_var(--color-cobalt-soft)]">
+    <form onSubmit={save} className="panel space-y-4 border-cobalt p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="font-display text-lg font-bold">{draft.id ? "Изменить вопрос" : "Новый вопрос"}</h3>
         <button
@@ -789,7 +789,7 @@ function Editor({
           <div key={index} className="flex items-center gap-2">
             <label
               className={`grid size-11 flex-none cursor-pointer place-items-center rounded-xl font-display text-sm font-bold transition ${
-                draft.correct === index ? "bg-green text-white shadow-[0_3px_0_var(--color-green-edge)]" : "bg-paper text-muted"
+                draft.correct === index ? "bg-green text-white" : "bg-paper text-muted"
               }`}
               title="Правильный ответ"
             >
@@ -895,7 +895,7 @@ function QuestionCard({
   }
 
   return (
-    <li className="rounded-2xl border-[1.5px] border-line bg-white p-4">
+    <li className="rounded-2xl border border-line bg-white p-4">
       <div className="flex flex-wrap items-start gap-3">
         <div className="min-w-0 flex-1">
           {topic && <p className="text-sm text-muted">{topic}</p>}
@@ -1038,7 +1038,7 @@ function BulkImport({
   }
 
   return (
-    <form onSubmit={submit} className="panel space-y-4 border-cobalt p-5 shadow-[0_4px_0_var(--color-cobalt-soft)]">
+    <form onSubmit={submit} className="panel space-y-4 border-cobalt p-5">
       <h3 className="font-display text-lg font-bold">Добавить вопросы списком</h3>
       <div className="rounded-xl bg-paper px-4 py-3 text-[15px] leading-relaxed">
         <p>

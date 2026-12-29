@@ -103,7 +103,7 @@ export function TypingTest({
       <Stats startedAt={startedAt} seconds={seconds} done={done} words={words} latest={latest} input={input} />
 
       <div
-        className={`typing-box relative mt-4 cursor-text overflow-hidden rounded-2xl border-[1.5px] bg-white px-4 py-3 transition ${
+        className={`typing-box relative mt-4 cursor-text overflow-hidden rounded-2xl border bg-white px-4 py-3 transition ${
           focused ? "border-cobalt" : "border-line"
         }`}
         onClick={() => input.current?.focus()}

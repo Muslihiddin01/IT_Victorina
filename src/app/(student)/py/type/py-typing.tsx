@@ -104,7 +104,7 @@ function TextList({ marks, onOpen }: { marks: Map<string, TypingMark>; onOpen: (
               return (
                 <li key={text.id}>
                   <button
-                    className="flex w-full items-center gap-3 rounded-2xl border-[1.5px] border-line bg-white px-4 py-3 text-left shadow-[0_3px_0_var(--color-line)] transition hover:border-key-edge active:translate-y-[3px] active:shadow-none"
+                    className="flex w-full items-center gap-3 rounded-2xl border border-line bg-white px-4 py-3 text-left shadow-card transition hover:border-key-edge active:scale-[0.99]"
                     onClick={() => onOpen(text.id)}
                   >
                     <span

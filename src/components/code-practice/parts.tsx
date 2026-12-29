@@ -52,7 +52,7 @@ export function TaskChips({
                 : active
                   ? "border-cobalt bg-white text-cobalt"
                   : "border-line bg-white text-muted hover:border-key-edge hover:text-ink"
-            } ${active && done ? "ring-[3px] ring-key-edge" : ""}`}
+            } ${active && done ? "ring-[3px] ring-key-side" : ""}`}
           >
             {done ? <CheckIcon className="size-5" /> : i + 1}
           </button>
@@ -147,7 +147,7 @@ function ConsoleInput({ prompt, onAnswer }: { prompt: string; onAnswer: (value: 
         autoComplete="off"
         autoCapitalize="off"
         spellCheck={false}
-        className="code-font min-w-0 flex-1 basis-40 rounded-lg border-[1.5px] border-[#5c78d6] bg-white/10 px-3 py-1.5 text-white outline-none placeholder:font-sans placeholder:text-sm placeholder:text-[#8f9cc0] focus:border-[#9db4ff]"
+        className="code-font min-w-0 flex-1 basis-40 rounded-lg border border-[#5c78d6] bg-white/10 px-3 py-1.5 text-white outline-none placeholder:font-sans placeholder:text-sm placeholder:text-[#8f9cc0] focus:border-[#9db4ff]"
       />
       <button className="btn btn-sm btn-primary font-sans">{t.pyConsoleEnter}</button>
     </form>

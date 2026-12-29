@@ -25,7 +25,7 @@ export function LiveGame() {
     return (
       <Stage>
         <div className="flex flex-1 flex-col justify-center py-8">
-          <h1 className="font-display text-[28px] font-bold">{t.liveTitle}</h1>
+          <h1 className="font-brand text-[28px] font-bold">{t.liveTitle}</h1>
           <Link href="/join" className="btn btn-white mt-6 w-full text-lg">
             {t.liveAnotherCode}
           </Link>
@@ -61,10 +61,10 @@ function Stage({
       <header className="relative mx-auto flex w-full max-w-lg items-center justify-between gap-3 px-4 pt-4">
         {left ?? (
           <span className="flex items-center gap-1.5" aria-hidden>
-            <span className="grid size-8 place-items-center rounded-[10px] bg-white font-display text-sm font-bold text-cobalt">
+            <span className="grid size-8 place-items-center rounded-[10px] bg-white font-brand text-sm font-bold text-cobalt">
               I
             </span>
-            <span className="grid size-8 place-items-center rounded-[10px] bg-white font-display text-sm font-bold text-cobalt">
+            <span className="grid size-8 place-items-center rounded-[10px] bg-white font-brand text-sm font-bold text-cobalt">
               T
             </span>
           </span>
@@ -191,7 +191,7 @@ function Game({ roomId, name }: { roomId: string; name: string }) {
       left={inGame ? <span className="live-chip whitespace-nowrap !px-3 !py-1.5 text-sm !font-bold">{t.liveQuestionOf(data.n, data.total)}</span> : undefined}
       right={
         inGame ? (
-          <span className="live-chip whitespace-nowrap !px-3 !py-1.5 font-display text-sm !font-bold tabular-nums">
+          <span className="live-chip whitespace-nowrap !px-3 !py-1.5 font-brand text-sm !font-bold tabular-nums">
             {gained ? (
               <CountUp from={data.score - gained} to={data.score} delay={700} duration={1200} format={t.livePoints} />
             ) : (
@@ -207,7 +207,7 @@ function Game({ roomId, name }: { roomId: string; name: string }) {
         {phase === "lobby" && (
           <div className="flex flex-1 flex-col items-center justify-center gap-5 text-center">
             <KeysLoader className="text-[26px]" />
-            <h1 className="font-display text-[28px] font-bold leading-tight">{t.liveIn(name)}</h1>
+            <h1 className="font-brand text-[28px] font-bold leading-tight">{t.liveIn(name)}</h1>
             <p className="text-lg leading-relaxed text-white/75">{t.liveWatch}</p>
             <p className="live-chip">{t.livePlayers(data.joined)}</p>
           </div>
@@ -217,12 +217,12 @@ function Game({ roomId, name }: { roomId: string; name: string }) {
           <div className="flex flex-1 flex-col justify-center gap-6 text-center">
             <p className="text-lg font-semibold text-white/75">{t.liveRead}</p>
             <p
-              className="live-pop rounded-[24px] bg-white p-5 text-xl font-bold leading-snug text-ink shadow-[0_24px_60px_-28px_rgb(0_0_0/0.7)]"
+              className="live-pop rounded-3xl bg-white p-5 text-xl font-bold leading-snug text-ink shadow-[0_24px_60px_-28px_rgb(0_0_0/0.7)]"
               lang={question.htmlLang}
             >
               {question.text}
             </p>
-            <p className="font-display text-[64px] font-bold leading-none tabular-nums">{readLeft}</p>
+            <p className="font-brand text-[64px] font-bold leading-none tabular-nums">{readLeft}</p>
           </div>
         )}
 
@@ -237,7 +237,7 @@ function Game({ roomId, name }: { roomId: string; name: string }) {
                 className="h-3 flex-1 bg-white/15"
                 barClassName={left <= 5 ? "bg-sun" : "bg-white"}
               />
-              <span className={`w-8 text-right font-display text-xl font-bold tabular-nums ${left <= 5 ? "text-sun" : ""}`}>
+              <span className={`w-8 text-right font-brand text-xl font-bold tabular-nums ${left <= 5 ? "text-sun" : ""}`}>
                 {left}
               </span>
             </div>
@@ -271,7 +271,7 @@ function Game({ roomId, name }: { roomId: string; name: string }) {
             <span className="live-pop grid size-24 place-items-center rounded-full bg-white/15 ring-8 ring-white/5">
               <CheckIcon className="size-12" />
             </span>
-            <h2 className="font-display text-[32px] font-bold leading-tight">{t.liveAccepted}</h2>
+            <h2 className="font-brand text-[32px] font-bold leading-tight">{t.liveAccepted}</h2>
             <div className="w-full">
               <OptionButton index={data.myChoice} text={question.options[data.myChoice]} disabled />
             </div>
@@ -283,10 +283,10 @@ function Game({ roomId, name }: { roomId: string; name: string }) {
 
         {phase === "podium" && (
           <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
-            <h1 className="font-display text-[32px] font-bold">{t.liveOver}</h1>
+            <h1 className="font-brand text-[32px] font-bold">{t.liveOver}</h1>
             {data.place !== null && (
               <span
-                className={`live-pop grid size-28 place-items-center rounded-[32px] font-display text-[52px] font-bold ${
+                className={`live-pop grid size-28 place-items-center rounded-[32px] font-brand text-[52px] font-bold ${
                   data.place <= 3
                     ? "bg-gradient-to-b from-[#ffd666] to-[#ffb020] text-[#4a2f00] shadow-[0_24px_60px_-20px_#ffb020]"
                     : "live-glass"
@@ -297,7 +297,7 @@ function Game({ roomId, name }: { roomId: string; name: string }) {
               </span>
             )}
             {data.place !== null && <p className="text-xl font-bold">{t.livePlace(data.place, data.joined)}</p>}
-            <p className="font-display text-3xl font-bold">
+            <p className="font-brand text-3xl font-bold">
               <CountUp from={0} to={data.score} delay={300} duration={1200} format={t.livePoints} />
             </p>
             <p className="text-lg text-white/75">{t.liveCorrectOf(data.correctCount, data.total)}</p>
@@ -330,10 +330,10 @@ function OptionButton({
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className="live-tile flex min-h-[68px] w-full items-center gap-3 rounded-[20px] px-4 py-3 text-left text-[17px] font-bold leading-snug transition-transform duration-100 enabled:active:scale-[0.97] disabled:cursor-default"
+      className="live-tile flex min-h-[68px] w-full items-center gap-3 rounded-2xl px-4 py-3 text-left text-[17px] font-bold leading-snug transition-transform duration-100 enabled:active:scale-[0.97] disabled:cursor-default"
       style={{ "--tile": color.bg, "--edge": color.edge, color: color.text, animationDelay: `${index * 0.05}s` } as CSSProperties}
     >
-      <span className="grid size-10 flex-none place-items-center rounded-xl bg-white/25 font-display text-lg">
+      <span className="grid size-10 flex-none place-items-center rounded-xl bg-white/25 font-brand text-lg">
         {LETTERS[index]}
       </span>
       <span className="min-w-0 flex-1">{text}</span>
@@ -358,11 +358,11 @@ function Outcome({ data, options, board }: { data: LiveMe; options: string[]; bo
         >
           <Icon className="size-14" />
         </span>
-        <h2 className="font-display text-[44px] font-bold leading-none">
+        <h2 className="font-brand text-[44px] font-bold leading-none">
           {missed ? t.liveTimeUp : data.myCorrect ? t.liveCorrect : t.liveWrong}
         </h2>
         {data.myCorrect && data.myPoints !== null && (
-          <p className="live-slide rounded-full bg-white px-7 py-2 font-display text-[32px] font-bold tabular-nums text-[#08724a] shadow-[0_16px_40px_-16px_rgb(0_0_0/0.45)] [animation-delay:0.2s]">
+          <p className="live-slide rounded-full bg-white px-7 py-2 font-brand text-[32px] font-bold tabular-nums text-[#08724a] shadow-[0_16px_40px_-16px_rgb(0_0_0/0.45)] [animation-delay:0.2s]">
             +{data.myPoints.toLocaleString("ru-RU")}
           </p>
         )}
@@ -382,8 +382,8 @@ function Outcome({ data, options, board }: { data: LiveMe; options: string[]; bo
       </div>
 
       {data.place !== null && (
-        <div className="flex items-center gap-4 rounded-[24px] bg-black/20 p-4 backdrop-blur-md">
-          <span className="grid size-14 flex-none place-items-center rounded-2xl bg-white font-display text-2xl font-bold text-ink">
+        <div className="flex items-center gap-4 rounded-3xl bg-black/20 p-4 backdrop-blur-md">
+          <span className="grid size-14 flex-none place-items-center rounded-2xl bg-white font-brand text-2xl font-bold text-ink">
             {data.place}
           </span>
           <div className="min-w-0">

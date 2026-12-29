@@ -73,7 +73,7 @@ export function ClassJournalView() {
       {students.length === 0 ? (
         <p className="text-muted">В этой группе пока нет учеников.</p>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border-[1.5px] border-line bg-white">
+        <div className="overflow-x-auto rounded-2xl border border-line bg-white">
           <table className="w-full border-separate border-spacing-0 text-left text-[15px]">
             <thead className="text-sm text-muted">
               <tr>
@@ -134,7 +134,7 @@ export function ClassJournalView() {
             <span className="size-3.5 rounded-[4px] bg-green" /> пройдена (все задачи решены или тексты напечатаны)
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="size-3.5 rounded-[4px] bg-key-edge" /> начата
+            <span className="size-3.5 rounded-[4px] bg-key-side" /> начата
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="size-3.5 rounded-[4px] bg-line" /> не начата
@@ -269,7 +269,7 @@ function JsCell({ student, topics }: { student: ClassJournalStudent; topics: JsT
                 key={topic.id}
                 title={`${topic.title}: ${solved} из ${topic.total}`}
                 className={`size-3.5 rounded-[4px] ${
-                  solved >= topic.total ? "bg-green" : solved > 0 ? "bg-key-edge" : "bg-line"
+                  solved >= topic.total ? "bg-green" : solved > 0 ? "bg-key-side" : "bg-line"
                 }`}
               />
             );

@@ -303,14 +303,14 @@ function TopBar({ data, room, sound }: { data: LiveBoard | null; room: Room; sou
         </span>
       ) : (
         // На узком экране название прячем — места мало, а на проекторе оно видно
-        <h1 className="hidden min-w-0 truncate font-display text-lg font-bold text-white/90 lg:block">{room.title}</h1>
+        <h1 className="hidden min-w-0 truncate font-brand text-lg font-bold text-white/90 lg:block">{room.title}</h1>
       )}
       <span className="flex-1" />
       {inGame && (
         <span className="live-chip whitespace-nowrap">
           <UsersIcon className="size-4" /> {data.joined}
           <span className="mx-1 h-4 w-px bg-white/25" />
-          Код <span className="font-display tracking-[0.2em]">{room.code}</span>
+          Код <span className="font-brand tracking-[0.2em]">{room.code}</span>
         </span>
       )}
       {sound.ready ? (
@@ -372,7 +372,7 @@ function Lobby({
       </section>
 
       <section className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-4">
-        <p className="flex items-center gap-3 font-display text-[clamp(24px,2.6vw,36px)] font-bold">
+        <p className="flex items-center gap-3 font-brand text-[clamp(24px,2.6vw,36px)] font-bold">
           <span className="grid size-[1.6em] place-items-center rounded-2xl bg-white/15">
             <UsersIcon className="size-[0.8em]" />
           </span>
@@ -499,7 +499,7 @@ function TimerRing({ n, leftMs, total, reveal }: { n: number; leftMs: number; to
         color={hurry ? "#ffc53d" : "#ffffff"}
       />
       <span
-        className={`absolute inset-0 grid place-items-center font-display text-[clamp(38px,4.6vw,64px)] font-bold tabular-nums ${
+        className={`absolute inset-0 grid place-items-center font-brand text-[clamp(38px,4.6vw,64px)] font-bold tabular-nums ${
           hurry ? "text-sun" : ""
         }`}
       >
@@ -543,11 +543,11 @@ function QuestionView({
           <QuestionImage id={question.image} className="!max-h-[28vh] !border-white/30" />
         </div>
         <div
-          className={`w-[clamp(120px,12vw,170px)] flex-none rounded-[24px] px-4 py-4 text-center ${
+          className={`w-[clamp(120px,12vw,170px)] flex-none rounded-3xl px-4 py-4 text-center ${
             reveal ? "live-pop bg-black/20 backdrop-blur-md" : "live-glass"
           }`}
         >
-          <p className="font-display text-[clamp(36px,4.4vw,60px)] font-bold tabular-nums leading-none">
+          <p className="font-brand text-[clamp(36px,4.4vw,60px)] font-bold tabular-nums leading-none">
             {reveal ? rightCount : data.answered}
           </p>
           <p className="mt-1.5 text-white/80">{reveal ? `верно из ${data.joined}` : `ответили из ${data.joined}`}</p>
@@ -580,12 +580,12 @@ function QuestionView({
                 } as CSSProperties
               }
             >
-              <span className="grid size-[1.8em] flex-none place-items-center rounded-[14px] bg-white/25 font-display text-[0.8em] backdrop-blur-sm">
+              <span className="grid size-[1.8em] flex-none place-items-center rounded-[14px] bg-white/25 font-brand text-[0.8em] backdrop-blur-sm">
                 {LETTERS[i]}
               </span>
               <span className="min-w-0 flex-1">{option}</span>
               {reveal && (
-                <span className="live-pop flex flex-none items-center gap-2 rounded-full bg-black/15 px-3 py-1 font-display text-[0.85em] tabular-nums">
+                <span className="live-pop flex flex-none items-center gap-2 rounded-full bg-black/15 px-3 py-1 font-brand text-[0.85em] tabular-nums">
                   {right && <CheckIcon className="size-[1em]" />}
                   {count}
                 </span>
@@ -605,7 +605,7 @@ function QuestionView({
       {reveal ? (
         <div className="flex flex-col gap-4">
           {question.explanation && (
-            <p className="live-glass rounded-[20px] px-5 py-3 text-[clamp(16px,1.5vw,22px)] leading-relaxed">
+            <p className="live-glass rounded-2xl px-5 py-3 text-[clamp(16px,1.5vw,22px)] leading-relaxed">
               {question.explanation}
             </p>
           )}
@@ -688,7 +688,7 @@ function Leaders({ data, footer }: { data: LiveBoard; footer: ReactNode }) {
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 py-6">
       <div className="text-center">
-        <h2 className="font-display text-[clamp(30px,3.6vw,52px)] font-bold">Рейтинг</h2>
+        <h2 className="font-brand text-[clamp(30px,3.6vw,52px)] font-bold">Рейтинг</h2>
         <p className="mt-1 text-lg text-white/70">
           после вопроса {data.n} из {data.total}
         </p>
@@ -748,7 +748,7 @@ function LeaderRow({
         style={{ animationDelay: `${delay}s` }}
       >
         <span
-          className={`grid size-[calc(var(--row)-22px)] flex-none place-items-center rounded-2xl font-display text-[clamp(18px,1.8vw,26px)] font-bold ${
+          className={`grid size-[calc(var(--row)-22px)] flex-none place-items-center rounded-2xl font-brand text-[clamp(18px,1.8vw,26px)] font-bold ${
             first ? "bg-white/45" : "bg-cobalt-soft text-cobalt"
           }`}
         >
@@ -775,7 +775,7 @@ function LeaderRow({
             +{formatPoints(player.gained)}
           </span>
         )}
-        <span className="w-[5.2em] flex-none text-right font-display text-[clamp(20px,2vw,28px)] font-bold tabular-nums">
+        <span className="w-[5.2em] flex-none text-right font-brand text-[clamp(20px,2vw,28px)] font-bold tabular-nums">
           <CountUp from={player.score - player.gained} to={player.score} delay={900} duration={1300} />
         </span>
       </div>
@@ -804,7 +804,7 @@ function Podium({
   const rest = data.players.slice(3);
   return (
     <div className="flex flex-1 flex-col gap-8 py-4">
-      <h2 className="text-center font-display text-[clamp(32px,4vw,56px)] font-bold">Итоги игры</h2>
+      <h2 className="text-center font-brand text-[clamp(32px,4vw,56px)] font-bold">Итоги игры</h2>
 
       <div className="mx-auto grid w-full max-w-4xl grid-cols-3 items-end gap-3 sm:gap-6">
         <Step player={second} height="h-[clamp(120px,22vh,220px)]" delay={0.9} tone="live-glass" />
@@ -871,12 +871,12 @@ function Step({
   if (!player) return <div />;
   return (
     <div className="live-rise flex flex-col items-center text-center" style={{ animationDelay: `${delay}s` }}>
-      <p className="w-full truncate font-display text-[clamp(18px,2.2vw,32px)] font-bold">{player.name}</p>
+      <p className="w-full truncate font-brand text-[clamp(18px,2.2vw,32px)] font-bold">{player.name}</p>
       <p className="mb-2 text-white/75">
         <CountUp from={0} to={player.score} delay={delay * 1000 + 300} duration={1400} /> · верно {player.correct}
       </p>
       <div className={`grid w-full place-items-center rounded-t-[26px] ${height} ${tone}`}>
-        <span className="font-display text-[clamp(44px,6vw,96px)] font-bold">{player.place}</span>
+        <span className="font-brand text-[clamp(44px,6vw,96px)] font-bold">{player.place}</span>
       </div>
     </div>
   );

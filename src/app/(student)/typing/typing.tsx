@@ -92,7 +92,7 @@ function PracticeTyping({ guest }: { guest: boolean }) {
 
       {info && (
         <div className="mt-4 flex flex-wrap gap-2 text-[15px]">
-          <span className="rounded-full bg-white px-3 py-1.5 shadow-[0_2px_0_var(--color-line)]">
+          <span className="rounded-full bg-white px-3 py-1.5 shadow-soft">
             🏆 {t.typingRecord}: <b>{info.best ?? "—"}</b>
           </span>
           <span
@@ -158,10 +158,10 @@ function Result({ wpm, seconds, goal }: { wpm: number; seconds: number; goal: nu
   return (
     <>
       <div
-        className={`rounded-[24px] px-6 py-8 text-center text-white ${
+        className={`rounded-3xl px-6 py-8 text-center text-white ${
           passed
-            ? "bg-green shadow-[0_5px_0_var(--color-green-edge)]"
-            : "bg-cobalt shadow-[0_5px_0_var(--color-cobalt-edge)]"
+            ? "bg-green"
+            : "bg-cobalt"
         }`}
       >
         <p className="font-display text-[72px] font-bold leading-none tabular-nums">{wpm}</p>
@@ -277,7 +277,7 @@ function RoomTyping({ roomId }: { roomId: string }) {
             {sending && !error && <p className="mt-3 text-center text-muted">{t.sending}</p>}
           </>
         ) : room.status === "waiting" ? (
-          <div className="rounded-[24px] bg-white px-6 py-8 text-center shadow-[0_4px_0_var(--color-line)]">
+          <div className="rounded-3xl bg-white px-6 py-8 text-center shadow-card">
             <KeysLoader className="text-[16px]" />
             <p className="mt-4 text-lg font-semibold">{t.typingWaiting}</p>
             <p className="mt-1 text-muted">
@@ -285,7 +285,7 @@ function RoomTyping({ roomId }: { roomId: string }) {
             </p>
           </div>
         ) : room.status === "finished" ? (
-          <p className="rounded-2xl bg-white px-5 py-6 text-lg font-semibold shadow-[0_4px_0_var(--color-line)]">
+          <p className="rounded-2xl bg-white px-5 py-6 text-lg font-semibold shadow-card">
             {t.typingClosed}
           </p>
         ) : (

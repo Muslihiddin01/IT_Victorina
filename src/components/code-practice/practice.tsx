@@ -116,7 +116,7 @@ function TopicList({ solved, go, card }: { solved: Map<string, string>; go: Go; 
           return (
             <li key={topic.id}>
               <button
-                className="flex w-full items-center gap-4 rounded-[20px] border-[1.5px] border-line bg-white p-4 text-left shadow-[0_4px_0_var(--color-line)] transition hover:border-key-edge active:translate-y-1 active:shadow-none"
+                className="flex w-full items-center gap-4 rounded-2xl border border-line bg-white p-4 text-left shadow-card transition hover:border-key-edge active:scale-[0.99]"
                 onClick={() => go(topic.id)}
               >
                 <span

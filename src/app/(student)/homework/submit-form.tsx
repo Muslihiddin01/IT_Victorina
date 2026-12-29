@@ -221,7 +221,7 @@ function Step({
   children: ReactNode;
 }) {
   return (
-    <div className="rounded-[20px] border-[1.5px] border-line bg-white p-4">
+    <div className="rounded-2xl border border-line bg-white p-4">
       <div className="flex items-start gap-3">
         <span
           className={`grid size-8 flex-none place-items-center rounded-lg font-display text-[15px] font-bold ${

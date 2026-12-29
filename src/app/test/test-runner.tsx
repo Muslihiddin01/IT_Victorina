@@ -472,7 +472,7 @@ function Timer({ remaining }: { remaining: number }) {
     <span
       role="timer"
       className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-display text-[15px] font-bold tabular-nums ${
-        urgent ? "bg-red text-white" : "bg-white text-ink shadow-[0_2px_0_var(--color-line)]"
+        urgent ? "bg-red text-white" : "bg-white text-ink shadow-soft"
       }`}
     >
       <ClockIcon className="size-4" />
@@ -537,7 +537,7 @@ function Lobby({
 
 function Stat({ value, label }: { value: number; label: string }) {
   return (
-    <div className="rounded-2xl bg-white px-2 py-3 shadow-[0_3px_0_var(--color-line)]">
+    <div className="rounded-2xl bg-white px-2 py-3 shadow-card">
       <dt className="sr-only">{label}</dt>
       <dd className="font-display text-2xl font-bold text-cobalt">{value}</dd>
       <dd className="mt-0.5 text-sm text-muted">{label}</dd>
@@ -570,7 +570,7 @@ function Ready({
         <div className="mb-6">
           <LangSwitch />
         </div>
-        <span className="grid size-14 place-items-center rounded-2xl bg-green text-white shadow-[0_4px_0_var(--color-green-edge)]">
+        <span className="grid size-14 place-items-center rounded-2xl bg-green text-white">
           <CheckIcon className="size-8" />
         </span>
         {resumed ? (
@@ -750,8 +750,8 @@ function Questions({
                 aria-label={t.questionAria(position + 1, done)}
                 className={`h-9 rounded-lg font-display text-[13px] font-bold transition ${
                   done
-                    ? "bg-cobalt text-white shadow-[0_3px_0_var(--color-cobalt-edge)]"
-                    : "bg-white text-muted shadow-[0_3px_0_var(--color-line)]"
+                    ? "bg-cobalt text-white"
+                    : "bg-white text-muted shadow-card"
                 } ${active ? "ring-2 ring-ink ring-offset-2 ring-offset-paper" : ""}`}
               >
                 {position + 1}

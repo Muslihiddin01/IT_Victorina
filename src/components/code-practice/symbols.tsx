@@ -47,7 +47,7 @@ export function SymbolsCard({ onOpen }: { onOpen: () => void }) {
   const { t } = useLang();
   return (
     <button
-      className="flex w-full items-center gap-4 rounded-[20px] bg-cobalt p-4 text-left text-white shadow-[0_5px_0_var(--color-cobalt-edge)] transition active:translate-y-1 active:shadow-none"
+      className="flex w-full items-center gap-4 rounded-2xl bg-cobalt p-4 text-left text-white transition active:scale-[0.99]"
       onClick={onOpen}
     >
       <span className="flex gap-1 text-[15px]" aria-hidden>

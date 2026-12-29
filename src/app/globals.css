@@ -4,12 +4,13 @@
 @theme {
   --color-cobalt: #2f54eb;
   --color-cobalt-edge: #1d39c4;
-  --color-cobalt-soft: #e4eaff;
-  --color-paper: #f3f6fd;
-  --color-ink: #14213d;
-  --color-muted: #5b6782;
-  --color-line: #d3dbea;
-  --color-key-edge: #b7c5f7;
+  --color-cobalt-soft: #eef2ff;
+  --color-paper: #f7f8fa;
+  --color-ink: #111827;
+  --color-muted: #5f6878;
+  --color-line: #e3e6ec;
+  --color-key-edge: #bcc4d3; /* рамка при наведении */
+  --color-key-side: #b7c5f7; /* бортик фирменных клавиш */
   --color-green: #1f9d55;
   --color-green-edge: #157a41;
   --color-green-soft: #e3f6ea;
@@ -19,7 +20,13 @@
   --color-sun: #ffc53d;
   --color-sun-soft: #fff4d6;
 
-  --font-display: "Unbounded Variable", "Golos Text Variable", system-ui, sans-serif;
+  /* Мягкие тени вместо толстых бортиков: soft — переключатели, card — карточки */
+  --shadow-soft: 0 1px 2px rgb(17 24 39 / 0.08);
+  --shadow-card: 0 1px 2px rgb(17 24 39 / 0.05);
+
+  /* brand — только логотип, клавиши, вход и игра на доске; display — заголовки и крупные цифры */
+  --font-brand: "Unbounded Variable", "Golos Text Variable", system-ui, sans-serif;
+  --font-display: "Golos Text Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-sans: "Golos Text Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
@@ -34,8 +41,19 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Заголовки чуть плотнее — так они собраннее */
+@layer base {
+  /* Иначе на телефоне форма шире экрана */
+  fieldset {
+    min-width: 0;
+  }
+  .font-display {
+    letter-spacing: -0.015em;
+  }
+}
+
 @layer components {
-  /* Кнопка-клавиша: нижний «бортик» — это тень, при нажатии клавиша опускается */
+  /* Кнопка: плоская, при нажатии чуть сжимается */
   .btn {
     display: inline-flex;
     align-items: center;
@@ -43,21 +61,21 @@ body {
     gap: 0.5rem;
     min-height: 3rem;
     padding: 0.7rem 1.25rem;
-    border-radius: 14px;
-    font-weight: 650;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    font-weight: 600;
     font-size: 1rem;
     line-height: 1.2;
     text-align: center;
     cursor: pointer;
     user-select: none;
     transition:
-      transform 70ms ease-out,
-      box-shadow 70ms ease-out,
-      background-color 120ms;
+      transform 120ms ease-out,
+      background-color 150ms,
+      border-color 150ms;
   }
   .btn:active:not(:disabled) {
-    transform: translateY(4px);
-    box-shadow: 0 0 0 transparent;
+    transform: scale(0.98);
   }
   .btn:disabled {
     opacity: 0.45;
@@ -66,35 +84,40 @@ body {
   .btn-primary {
     background: var(--color-cobalt);
     color: #fff;
-    box-shadow: 0 4px 0 var(--color-cobalt-edge);
   }
   .btn-primary:hover:not(:disabled) {
-    background: #2448dc;
+    background: #2546d2;
   }
   .btn-white {
     background: #fff;
     color: var(--color-cobalt);
-    box-shadow: 0 4px 0 var(--color-key-edge);
+  }
+  .btn-white:hover:not(:disabled) {
+    background: var(--color-cobalt-soft);
   }
   .btn-soft {
     background: #fff;
     color: var(--color-ink);
-    border: 1.5px solid var(--color-line);
-    box-shadow: 0 3px 0 var(--color-line);
+    border-color: var(--color-line);
   }
   .btn-soft:hover:not(:disabled) {
+    background: var(--color-paper);
     border-color: var(--color-key-edge);
   }
   .btn-danger {
     background: #fff;
-    color: var(--color-red);
-    border: 1.5px solid #f4b9bb;
-    box-shadow: 0 3px 0 #f4b9bb;
+    color: var(--color-red-edge);
+    border-color: #f3c6c8;
+  }
+  .btn-danger:hover:not(:disabled) {
+    background: var(--color-red-soft);
   }
   .btn-green {
-    background: var(--color-green);
+    background: var(--color-green-edge);
     color: #fff;
-    box-shadow: 0 4px 0 var(--color-green-edge);
+  }
+  .btn-green:hover:not(:disabled) {
+    background: #116637;
   }
   .btn-sm {
     min-height: 2.25rem;
@@ -107,7 +130,7 @@ body {
     width: 100%;
     min-height: 3rem;
     padding: 0.7rem 0.9rem;
-    border: 1.5px solid var(--color-line);
+    border: 1px solid #cfd5df;
     border-radius: 12px;
     background: #fff;
     font-size: 1rem;
@@ -121,13 +144,13 @@ body {
     color: #94a0b8;
   }
   .input:hover:not(:focus):not(:disabled) {
-    border-color: var(--color-key-edge);
+    border-color: #aeb7c6;
   }
   /* Фокус — одна аккуратная рамка: синяя граница и тонкое мягкое свечение вплотную к ней */
   .input:focus {
     outline: none;
     border-color: var(--color-cobalt);
-    box-shadow: 0 0 0 3px rgb(47 84 235 / 0.16);
+    box-shadow: 0 0 0 3px rgb(47 84 235 / 0.14);
   }
 
   .label {
@@ -140,11 +163,84 @@ body {
 
   .panel {
     background: #fff;
-    border: 1.5px solid var(--color-line);
-    border-radius: 20px;
+    border: 1px solid var(--color-line);
+    border-radius: 16px;
   }
 
-  /* Вариант ответа в тесте — тоже клавиша */
+  /* Галочка: своя вместо стандартной. Знак вырастает из центра, когда её ставят */
+  input[type="checkbox"] {
+    appearance: none;
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin: 0;
+    border: 1.5px solid var(--color-key-edge);
+    border-radius: 6px;
+    background: #fff center / 0 no-repeat;
+    cursor: pointer;
+    transition:
+      background-color 140ms,
+      border-color 140ms,
+      background-size 180ms cubic-bezier(0.3, 1.4, 0.5, 1);
+  }
+  label:hover > input[type="checkbox"]:not(:checked):not(:disabled) {
+    border-color: var(--color-cobalt);
+  }
+  input[type="checkbox"]:checked {
+    background-color: var(--color-cobalt);
+    border-color: var(--color-cobalt);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.8 8.4 2.8 2.8 5.6-6'/%3E%3C/svg%3E");
+    background-size: 100%;
+  }
+  input[type="checkbox"]:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  /* Выбор тем: месяц — карточка, темы — строки во всю ширину; невыбранные чуть бледнее */
+  .topic-group {
+    overflow: hidden;
+    border: 1px solid var(--color-line);
+    border-radius: 14px;
+  }
+  .topic-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.875rem;
+    cursor: pointer;
+    transition: background-color 140ms;
+  }
+  .topic-row + .topic-row {
+    border-top: 1px solid var(--color-line);
+  }
+  .topic-row:hover {
+    background: var(--color-paper);
+  }
+  .topic-row:not(.topic-month):not(:has(:checked)) {
+    color: var(--color-muted);
+  }
+  .topic-month {
+    background: var(--color-paper);
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+  /* Выбрана только часть тем месяца — у месяца чёрточка вместо галочки */
+  .topic-group:has(.topic-row:not(.topic-month) :checked) .topic-month input:not(:checked) {
+    background-color: var(--color-cobalt);
+    border-color: var(--color-cobalt);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' stroke='white' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M4.5 8h7'/%3E%3C/svg%3E");
+    background-size: 100%;
+  }
+  /* Высокий контраст Windows убирает фон — там оставляем обычную галочку */
+  @media (forced-colors: active) {
+    input[type="checkbox"] {
+      appearance: auto;
+    }
+  }
+
+  /* Вариант ответа в тесте */
   .option {
     display: flex;
     width: 100%;
@@ -153,37 +249,38 @@ body {
     padding: 0.8rem 0.9rem;
     text-align: left;
     background: #fff;
-    border: 2px solid var(--color-line);
-    border-radius: 16px;
-    box-shadow: 0 4px 0 var(--color-line);
+    border: 1.5px solid var(--color-line);
+    border-radius: 14px;
     cursor: pointer;
     transition:
-      transform 70ms ease-out,
-      box-shadow 70ms ease-out,
-      border-color 120ms,
-      background-color 120ms;
+      transform 120ms ease-out,
+      border-color 150ms,
+      background-color 150ms;
   }
-  .option:active {
-    transform: translateY(4px);
-    box-shadow: 0 0 0 transparent;
+  .option:hover:not(:disabled):not([aria-pressed="true"]) {
+    border-color: var(--color-key-edge);
+  }
+  .option:active:not(:disabled) {
+    transform: scale(0.99);
   }
   .option[aria-pressed="true"] {
     background: var(--color-cobalt-soft);
     border-color: var(--color-cobalt);
-    box-shadow: 0 4px 0 var(--color-cobalt-edge);
   }
   .option-letter {
     display: grid;
     place-items: center;
     flex: none;
-    width: 2.4rem;
-    height: 2.4rem;
-    border-radius: 10px;
-    background: #e8edf8;
-    color: var(--color-cobalt);
-    font-family: var(--font-display);
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 9px;
+    background: #f0f2f6;
+    color: var(--color-muted);
     font-size: 0.95rem;
     font-weight: 700;
+    transition:
+      background-color 150ms,
+      color 150ms;
   }
   .option[aria-pressed="true"] .option-letter {
     background: var(--color-cobalt);
@@ -194,7 +291,6 @@ body {
   .option[data-state="right"] {
     background: var(--color-green-soft);
     border-color: var(--color-green);
-    box-shadow: 0 4px 0 var(--color-green-edge);
   }
   .option[data-state="right"] .option-letter {
     background: var(--color-green);
@@ -203,7 +299,6 @@ body {
   .option[data-state="wrong"] {
     background: var(--color-red-soft);
     border-color: var(--color-red);
-    box-shadow: 0 4px 0 var(--color-red-edge);
   }
   .option[data-state="wrong"] .option-letter {
     background: var(--color-red);
@@ -211,16 +306,6 @@ body {
   }
   .option:disabled {
     cursor: default;
-  }
-  .option:disabled:active {
-    transform: none;
-    box-shadow: 0 4px 0 var(--color-line);
-  }
-  .option[data-state="right"]:disabled:active {
-    box-shadow: 0 4px 0 var(--color-green-edge);
-  }
-  .option[data-state="wrong"]:disabled:active {
-    box-shadow: 0 4px 0 var(--color-red-edge);
   }
 
   /* Большая клавиша с цифрой кода комнаты */
@@ -230,8 +315,8 @@ body {
     background: #fff;
     color: var(--color-cobalt);
     border-radius: 0.28em;
-    box-shadow: 0 0.09em 0 var(--color-key-edge);
-    font-family: var(--font-display);
+    box-shadow: 0 0.09em 0 var(--color-key-side);
+    font-family: var(--font-brand);
     font-weight: 700;
     line-height: 1;
   }
@@ -281,14 +366,14 @@ body {
     transform: translateY(0) rotate(var(--tilt));
     background: var(--color-cobalt-soft);
     color: var(--color-cobalt);
-    box-shadow: 0 0.14em 0 var(--color-key-edge);
+    box-shadow: 0 0.14em 0 var(--color-key-side);
   }
   20%,
   30% {
     transform: translateY(0.14em) rotate(0deg);
     background: var(--color-cobalt);
     color: #fff;
-    box-shadow: 0 0 0 var(--color-key-edge);
+    box-shadow: 0 0 0 var(--color-key-side);
   }
 }
 @keyframes loader-wave {
@@ -484,8 +569,8 @@ textarea.code-area::placeholder {
 /* Рамка фокуса с клавиатуры. У полей ввода и редактора кода своя подсветка (.input:focus, .code-editor) —
    без этого исключения на них рисовались сразу две рамки с белым зазором между ними */
 :focus-visible:not(.input):not(.code-area) {
-  outline: 3px solid #8ea6ff;
-  outline-offset: 3px;
+  outline: 2px solid var(--color-cobalt);
+  outline-offset: 2px;
 }
 
 @keyframes key-bob {
@@ -536,7 +621,7 @@ textarea.code-area::placeholder {
     background: rgb(255 255 255 / 0.07);
     box-shadow: 0 0.09em 0 rgb(10 24 110 / 0.35);
     color: rgb(255 255 255 / 0.38);
-    font-family: var(--font-display);
+    font-family: var(--font-brand);
     font-weight: 700;
     line-height: 1;
     animation: login-float 7s ease-in-out infinite;

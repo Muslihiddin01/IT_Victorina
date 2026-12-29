@@ -97,7 +97,7 @@ export default function LoginPage() {
               <EnterIcon className="size-[0.8em]" />
             </span>
           </div>
-          <h1 className="mt-6 font-display text-[34px] font-bold leading-[1.1] tracking-tight lg:text-[40px]">Викторина</h1>
+          <h1 className="mt-6 font-brand text-[34px] font-bold leading-[1.1] tracking-tight lg:text-[40px]">Викторина</h1>
           <p className="mx-auto mt-3 max-w-xs text-[17px] leading-relaxed text-white/85">{t.loginLead}</p>
         </header>
 

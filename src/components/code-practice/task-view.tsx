@@ -213,7 +213,7 @@ export function TaskView({
       )}
 
       {view.hint && (
-        <details className="mt-5 rounded-2xl border-[1.5px] border-line bg-white px-4 py-3">
+        <details className="mt-5 rounded-2xl border border-line bg-white px-4 py-3">
           <summary className="cursor-pointer font-semibold text-cobalt">💡 {t.jsHint}</summary>
           <RichText text={view.hint} className="mt-2" />
         </details>
