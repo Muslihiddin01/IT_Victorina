@@ -6,10 +6,18 @@ import "@fontsource-variable/roboto-mono"; // буквы в печатании, 
 import "./globals.css";
 
 import { ServiceWorker } from "@/components/service-worker";
+import { SITE_URL } from "@/lib/site";
+
+const TITLE = "IT Викторина";
+const DESCRIPTION =
+  "IT Victorina — сайт для учеников IT-курсов: тесты и игры по темам, практика Python и JavaScript, печатание кода и домашние задания.";
 
 export const metadata: Metadata = {
-  title: "IT Викторина",
-  description: "Тесты для учеников: комнаты, таймер и результаты для учителя",
+  metadataBase: new URL(SITE_URL),
+  title: TITLE,
+  description: DESCRIPTION,
+  // Так ссылка на сайт выглядит в Telegram и других чатах
+  openGraph: { type: "website", siteName: TITLE, title: TITLE, description: DESCRIPTION, locale: "ru_RU" },
 };
 
 export const viewport: Viewport = {
