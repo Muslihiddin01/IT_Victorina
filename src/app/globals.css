@@ -221,10 +221,16 @@ body {
   .topic-row:not(.topic-month):not(:has(:checked)) {
     color: var(--color-muted);
   }
+  /* Шапка месяца — голубая и крупная, чтобы месяцы не сливались */
+  .topic-month,
+  .topic-month:hover {
+    background: #e6ecff;
+    color: var(--color-cobalt-edge);
+  }
   .topic-month {
-    background: var(--color-paper);
-    font-size: 0.9rem;
-    font-weight: 600;
+    min-height: 3.25rem;
+    font-size: 1.0625rem;
+    font-weight: 700;
   }
   /* Выбрана только часть тем месяца — у месяца чёрточка вместо галочки */
   .topic-group:has(.topic-row:not(.topic-month) :checked) .topic-month input:not(:checked) {

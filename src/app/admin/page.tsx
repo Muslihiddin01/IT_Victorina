@@ -316,7 +316,7 @@ function NewRoom({ topics }: { topics: Topic[] }) {
 
           <fieldset>
             <legend className="label">Темы (вопросы перемешаются)</legend>
-            <div className="space-y-3">
+            <div className="space-y-7">
               {byMonth(topics).map((group) => {
                 const ids = group.topics.map((topic) => topic.id);
                 const all = ids.every((id) => chosen.includes(id));
@@ -332,6 +332,9 @@ function NewRoom({ topics }: { topics: Topic[] }) {
                         }
                       />
                       <span className="flex-1">{monthTitle(group.month)}</span>
+                      <span className="text-sm font-medium tabular-nums">
+                        {ids.filter((id) => chosen.includes(id)).length} из {ids.length}
+                      </span>
                     </label>
                     {group.topics.map((topic) => (
                       <label
