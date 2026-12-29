@@ -2,7 +2,8 @@
 
 import type { Block, L, Rule, Task, Topic } from "@/lib/js/define";
 
-type Options = Pick<Task, "fn" | "calls" | "require" | "forbid"> & {
+type Options = Pick<Task, "fn" | "calls" | "vars" | "cases" | "require" | "forbid"> & {
+  id?: string; // у задачи, которая переехала из другого урока или стоит не на своём номере: старый id
   learn?: [ru: string, tj: string, code: string, input?: string[]];
   hint?: [ru: string, tj: string];
 };
@@ -23,6 +24,7 @@ export const say = (ru: string, tj: string): Block => ({ text: { ru, tj } });
 export const code = (text: string, input?: string[]): Block => ({ code: text, input });
 
 // Номер задачи входит в её id, по нему хранятся решения: новые задачи добавляйте только в конец урока.
+// Если задачу надо переставить, запишите её старый id в options.id.
 export function lesson(
   id: string,
   title: [string, string],
@@ -37,9 +39,9 @@ export function lesson(
     short: both(short),
     intro,
     tasks: rows.map(([name, text, solution, runs, options = {}], i) => {
-      const { learn, hint, ...rest } = options;
+      const { id: ownId, learn, hint, ...rest } = options;
       return {
-        id: `${id}-${i + 1}`,
+        id: ownId ?? `${id}-${i + 1}`,
         title: both(name),
         text: both(text),
         solution,

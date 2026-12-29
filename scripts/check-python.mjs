@@ -94,7 +94,7 @@ let texts = 0;
 for (const topic of PY_TYPING) {
   for (const { id, title, code, input, ask } of topic.tasks) {
     texts++;
-    if (ids.has(id) || !id.startsWith(`${topic.id}-`)) fail("id текста", id);
+    if (ids.has(id) || !id.startsWith("pt-")) fail("id текста", id);
     ids.add(id);
     if (!title.ru || !title.tj || !ask.why.ru || !ask.why.tj) fail("нет перевода", id);
     if (/[^\x20-\x7e\n]/.test(code) || /[ ]\n|\s$/.test(code)) fail("лишние знаки в коде", id);
@@ -116,6 +116,20 @@ for (const topic of PY_TYPING) {
     if (new Set(ask.options).size !== 3) fail("нужно 3 разных варианта", id);
     if (only) console.log(id, code.length, "зн.", now.join(" | "), "=>", after.join(" | "));
   }
+}
+// Нагрузка растёт понемногу: сначала только числа, потом только текст, потом вместе — и без sep, end и готовых функций
+const codesOf = (topic) => [...topic.intro.map((b) => b.code), ...topic.tasks.flatMap((t) => [t.solution, t.learn?.code])];
+const early = [
+  ...PY_COURSE.slice(0, 6).map((topic) => [topic.id, codesOf(topic)]),
+  ...PY_TYPING.slice(0, 5).map((topic) => [topic.id, topic.tasks.map((task) => task.code)]),
+];
+if (early[4][0] !== "pc-out" || early[9][0] !== "pt-str") fail("порядок первых уроков изменился: обновите эту проверку");
+for (const [id, codes] of early) {
+  const text = codes.filter(Boolean).join("\n");
+  if (/\b(sep|end)\s*=|\b(abs|max|min|round|pow|float|math)\b/.test(text)) fail("лишняя команда в первых уроках", id);
+  const kind = id === "pc-out" || id === "pt-str" ? "text" : id === "pc-text" || id === "pt-out" ? "both" : "number";
+  if (kind === "number" && /["']/.test(text)) fail("текст в уроке с числами", id);
+  if (kind === "text" && /\d|\bint\b/.test(text)) fail("числа в уроке с текстом", id);
 }
 const card = readFileSync(new URL("../src/app/(student)/practice/practice.tsx", import.meta.url), "utf8");
 const count = PY_COURSE.reduce((sum, topic) => sum + topic.tasks.length, 0);

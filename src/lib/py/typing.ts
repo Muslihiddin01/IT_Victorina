@@ -1,5 +1,5 @@
 // Печатание Python (/py/type): ученик перепечатывает готовый код, видит, что он вывел, и отвечает на один вопрос.
-// Разделы идут по урокам курса «Python с нуля». Готовых решений задач курса здесь быть не должно.
+// Разделы идут по урокам курса «Python с нуля»: сначала только числа, потом текст. Готовых решений задач курса здесь быть не должно.
 // Код — только латиница и символы: ученик не переключает раскладку. Всё сверяет npm run check:python.
 
 import type { L } from "@/lib/js/define";
@@ -27,8 +27,253 @@ const both = (ru: string, tj: string): L => ({ ru, tj });
 
 export const PY_TYPING: TypingTopic[] = [
   {
+    id: "pt-num",
+    title: both("Числа и переменные", "Ададҳо ва тағйирёбандаҳо"),
+    tasks: [
+      {
+        id: "pt-num-1",
+        title: both("Калькулятор", "Калкулятор"),
+        code: `print(7 + 3)
+print(20 - 8)
+print(6 * 4)
+print(5, 10, 15)`,
+        ask: {
+          change: ["6 * 4", "6 + 4"],
+          was: "24",
+          options: ["10", "24", "64"],
+          why: both(
+            "`*` — это умножение, `+` — сложение. Теперь 6 + 4 = 10.",
+            "`*` — зарб, `+` — ҷамъ аст. Акнун 6 + 4 = 10.",
+          ),
+        },
+      },
+      {
+        id: "pt-num-2",
+        title: both("Две переменные", "Ду тағйирёбанда"),
+        code: `a = 12
+b = 5
+print(a + b)
+print(a - b)
+print(a * b)`,
+        ask: {
+          change: ["b = 5", "b = 2"],
+          was: "17",
+          options: ["14", "17", "122"],
+          why: both(
+            "Теперь в `b` лежит 2, поэтому a + b — это 12 + 2 = 14.",
+            "Акнун дар `b` 2 аст, барои ҳамин a + b — ин 12 + 2 = 14.",
+          ),
+        },
+      },
+      {
+        id: "pt-num-3",
+        title: both("Очки в игре", "Холҳо дар бозӣ"),
+        code: `points = 10
+print(points)
+points = points + 5
+print(points)
+points = points * 2
+print(points)`,
+        ask: {
+          change: ["points + 5", "points + 10"],
+          was: "30",
+          options: ["40", "30", "35"],
+          why: both(
+            "Было 10, прибавили 10 — стало 20. Потом умножили на 2 — 40.",
+            "10 буд, 10 илова кардем — 20 шуд. Баъд ба 2 зарб кардем — 40.",
+          ),
+        },
+      },
+    ],
+  },
+  {
+    id: "pt-io",
+    title: both("Ввод чисел", "Воридкунии ададҳо"),
+    tasks: [
+      {
+        id: "pt-io-4",
+        title: both("Площадь комнаты", "Масоҳати ҳуҷра"),
+        code: `width = int(input())
+length = int(input())
+area = width * length
+print(width, length)
+print(area)`,
+        input: ["4", "6"],
+        ask: {
+          input: ["5", "6"],
+          was: "24",
+          options: ["30", "24", "11"],
+          why: both(
+            "Теперь `width` — это 5, поэтому площадь 5 * 6 = 30.",
+            "Акнун `width` — 5 аст, барои ҳамин масоҳат 5 * 6 = 30.",
+          ),
+        },
+      },
+      {
+        id: "pt-io-2",
+        title: both("Сколько до ста", "То сад чанд сол"),
+        code: `age = int(input())
+left = 100 - age
+print(age)
+print(left)`,
+        input: ["12"],
+        ask: {
+          input: ["30"],
+          was: "88",
+          options: ["70", "88", "130"],
+          why: both(
+            "В `age` попало 30, поэтому `left` — это 100 - 30 = 70.",
+            "Ба `age` 30 афтод, пас `left` — ин 100 - 30 = 70.",
+          ),
+        },
+      },
+      {
+        id: "pt-io-3",
+        title: both("Пицца на всех", "Питса барои ҳама"),
+        code: `price = int(input())
+count = int(input())
+total = price * count
+friends = 4
+part = total / friends
+print(total)
+print(friends)
+print(part)`,
+        input: ["60", "2"],
+        ask: {
+          change: ["friends = 4", "friends = 5"],
+          was: "30.0",
+          options: ["24.0", "30.0", "600.0"],
+          why: both(
+            "Вся пицца стоит 60 * 2 = 120. Делим на пятерых: 120 / 5 = 24.0.",
+            "Ҳамаи питса 60 * 2 = 120 меистад. Ба панҷ нафар тақсим мекунем: 120 / 5 = 24.0.",
+          ),
+        },
+      },
+    ],
+  },
+  {
+    id: "pt-div",
+    title: both("Ввод: деление и остаток", "Воридкунӣ: тақсим ва бақия"),
+    tasks: [
+      {
+        id: "pt-div-1",
+        title: both("Конфеты", "Конфетҳо"),
+        code: `candy = 17
+kids = 5
+print(candy // kids)
+print(candy % kids)`,
+        ask: {
+          change: ["kids = 5", "kids = 3"],
+          options: ["5\n2", "3\n2", "2\n5"],
+          why: both(
+            "17 // 3 = 5: каждому по 5 конфет, это 15. Осталось 17 - 15 = 2.",
+            "17 // 3 = 5: ба ҳар кас 5 конфет, ин 15 аст. 17 - 15 = 2 монд.",
+          ),
+        },
+      },
+      {
+        id: "pt-div-2",
+        title: both("Цифры года", "Рақамҳои сол"),
+        code: `year = 2026
+first = year // 1000
+last = year % 10
+print(year)
+print(first)
+print(last)`,
+        ask: {
+          change: ["2026", "1998"],
+          was: "6",
+          options: ["8", "1", "6"],
+          why: both(
+            "Остаток от деления на 10 — это последняя цифра числа, у 1998 она 8.",
+            "Бақияи тақсим ба 10 — рақами охирини адад аст, дар 1998 он 8 аст.",
+          ),
+        },
+      },
+      {
+        id: "pt-div-3",
+        title: both("До праздника", "То ид"),
+        code: `# Days before the holiday
+days = int(input())
+weeks = days // 7
+rest = days % 7
+hours = days * 24
+print(days)
+print(weeks)
+print(rest)
+print(hours)`,
+        input: ["45"],
+        ask: {
+          input: ["21"],
+          was: "3",
+          options: ["0", "3", "7"],
+          why: both(
+            "21 день — это ровно 3 недели, лишних дней нет. Остаток — 0.",
+            "21 рӯз — айнан 3 ҳафта аст, рӯзи зиёдатӣ нест. Бақия — 0.",
+          ),
+        },
+      },
+    ],
+  },
+  {
+    id: "pt-str",
+    title: both("Только текст", "Танҳо матн"),
+    tasks: [
+      {
+        id: "pt-str-1",
+        title: both("Мой класс", "Синфи ман"),
+        code: `print("My class")
+print("We learn Python")
+print("It is fun!")`,
+        ask: {
+          change: ["It is fun!", "Python"],
+          was: "It is fun!",
+          options: ["Python", '"Python"', "It is fun!"],
+          why: both(
+            "Выводится то, что стоит внутри кавычек. Сами кавычки на экран не попадают.",
+            "Он чизе мебарояд, ки дар дохили нохунак аст. Худи нохунак дар экран намебарояд.",
+          ),
+        },
+      },
+      {
+        id: "pt-io-1",
+        title: both("Привет по имени", "Салом бо ном"),
+        code: `name = input()
+print("Hello,", name)
+print("Nice to meet you!")`,
+        input: ["Madina"],
+        ask: {
+          change: [", name)", ', "name")'],
+          was: "Hello, Madina",
+          options: ["Hello, name", "Hello, Madina", "Hello, input"],
+          why: both(
+            "`name` без кавычек — переменная, в ней лежит Madina. `\"name\"` в кавычках — просто слово name.",
+            "`name` бе нохунак — тағйирёбанда, дар он Madina аст. `\"name\"` дар нохунак — танҳо калимаи name.",
+          ),
+        },
+      },
+      {
+        id: "pt-str-2",
+        title: both("Любимый город", "Шаҳри дӯстдошта"),
+        code: `city = "Dushanbe"
+text = "I love " + city
+print(city)
+print(text + "!")`,
+        ask: {
+          change: ['"I love "', '"I love"'],
+          was: "I love Dushanbe!",
+          options: ["I loveDushanbe!", "I love Dushanbe!", "I love city!"],
+          why: both(
+            "`+` склеивает тексты вплотную. Пробел нужно поставить самому, внутри кавычек.",
+            "`+` матнҳоро бе фосила мечаспонад. Фосиларо худат бояд дар дохили нохунак гузорӣ.",
+          ),
+        },
+      },
+    ],
+  },
+  {
     id: "pt-out",
-    title: both("Вывод", "Баровардан"),
+    title: both("Текст и числа вместе", "Матн ва ададҳо якҷоя"),
     tasks: [
       {
         id: "pt-out-1",
@@ -50,8 +295,8 @@ print("I am", 12)`,
         id: "pt-out-2",
         title: both("Чек из магазина", "Чеки мағоза"),
         code: `print("SHOP")
-print("Bread", 4, sep=": ")
-print("Milk", 9, sep=": ")
+print("Bread", 4)
+print("Milk", 9)
 print("Total:", 4 + 9)`,
         ask: {
           change: ["4 + 9", '"4 + 9"'],
@@ -63,6 +308,30 @@ print("Total:", 4 + 9)`,
           ),
         },
       },
+      {
+        id: "pt-out-4",
+        title: both("Текст или число", "Матн ё адад"),
+        code: `a = input()
+b = int(input())
+print("Text:", a + a)
+print("Number:", b + b)`,
+        input: ["5", "5"],
+        ask: {
+          input: ["7", "5"],
+          was: "Text: 55",
+          options: ["Text: 77", "Text: 14", "Text: 55"],
+          why: both(
+            "`a` прочитали без `int`, поэтому это текст. Плюс склеивает два текста: 77.",
+            "`a`-ро бе `int` хондем, барои ҳамин он матн аст. Плюс ду матнро мечаспонад: 77.",
+          ),
+        },
+      },
+    ],
+  },
+  {
+    id: "pt-math",
+    title: both("Дополнительно", "Иловагӣ"),
+    tasks: [
       {
         id: "pt-out-3",
         title: both("Старт ракеты", "Парвози мушак"),
@@ -85,139 +354,6 @@ print("  *")`,
           ),
         },
       },
-    ],
-  },
-  {
-    id: "pt-io",
-    title: both("Ввод и вывод", "Воридкунӣ ва баровардан"),
-    tasks: [
-      {
-        id: "pt-io-1",
-        title: both("Привет по имени", "Салом бо ном"),
-        code: `name = input()
-print("Hello,", name)
-print("Nice to meet you!")`,
-        input: ["Madina"],
-        ask: {
-          change: [", name)", ', "name")'],
-          was: "Hello, Madina",
-          options: ["Hello, name", "Hello, Madina", "Hello, input"],
-          why: both(
-            "`name` без кавычек — переменная, в ней лежит Madina. `\"name\"` в кавычках — просто слово name.",
-            "`name` бе нохунак — тағйирёбанда, дар он Madina аст. `\"name\"` дар нохунак — танҳо калимаи name.",
-          ),
-        },
-      },
-      {
-        id: "pt-io-2",
-        title: both("Сколько до ста", "То сад чанд сол"),
-        code: `age = int(input())
-left = 100 - age
-print("Age:", age)
-print("To 100:", left)`,
-        input: ["12"],
-        ask: {
-          input: ["30"],
-          was: "To 100: 88",
-          options: ["To 100: 70", "To 100: 88", "To 100: 130"],
-          why: both(
-            "В `age` попало 30, поэтому `left` — это 100 - 30 = 70.",
-            "Ба `age` 30 афтод, пас `left` — ин 100 - 30 = 70.",
-          ),
-        },
-      },
-      {
-        id: "pt-io-3",
-        title: both("Пицца на всех", "Питса барои ҳама"),
-        code: `price = int(input())
-count = int(input())
-total = price * count
-friends = 4
-part = total / friends
-print("Total:", total)
-print("Friends:", friends)
-print("Each pays:", part)`,
-        input: ["60", "2"],
-        ask: {
-          change: ["friends = 4", "friends = 5"],
-          was: "Each pays: 30.0",
-          options: ["Each pays: 24.0", "Each pays: 30.0", "Each pays: 600.0"],
-          why: both(
-            "Вся пицца стоит 60 * 2 = 120. Делим на пятерых: 120 / 5 = 24.0.",
-            "Ҳамаи питса 60 * 2 = 120 меистад. Ба панҷ нафар тақсим мекунем: 120 / 5 = 24.0.",
-          ),
-        },
-      },
-    ],
-  },
-  {
-    id: "pt-div",
-    title: both("Деление и остаток", "Тақсим ва бақия"),
-    tasks: [
-      {
-        id: "pt-div-1",
-        title: both("Конфеты", "Конфетҳо"),
-        code: `candy = 17
-kids = 5
-print("Each:", candy // kids)
-print("Left:", candy % kids)`,
-        ask: {
-          change: ["kids = 5", "kids = 3"],
-          options: ["Each: 5\nLeft: 2", "Each: 3\nLeft: 2", "Each: 2\nLeft: 5"],
-          why: both(
-            "17 // 3 = 5: каждому по 5 конфет, это 15. Осталось 17 - 15 = 2.",
-            "17 // 3 = 5: ба ҳар кас 5 конфет, ин 15 аст. 17 - 15 = 2 монд.",
-          ),
-        },
-      },
-      {
-        id: "pt-div-2",
-        title: both("Цифры года", "Рақамҳои сол"),
-        code: `year = 2026
-first = year // 1000
-last = year % 10
-print("Year:", year)
-print("First digit:", first)
-print("Last digit:", last)`,
-        ask: {
-          change: ["2026", "1998"],
-          was: "Last digit: 6",
-          options: ["Last digit: 8", "Last digit: 1", "Last digit: 6"],
-          why: both(
-            "Остаток от деления на 10 — это последняя цифра числа, у 1998 она 8.",
-            "Бақияи тақсим ба 10 — рақами охирини адад аст, дар 1998 он 8 аст.",
-          ),
-        },
-      },
-      {
-        id: "pt-div-3",
-        title: both("До праздника", "То ид"),
-        code: `# Days before the holiday
-days = int(input())
-weeks = days // 7
-rest = days % 7
-hours = days * 24
-print("Days:", days)
-print("Full weeks:", weeks)
-print("Days left:", rest)
-print("In hours:", hours)`,
-        input: ["45"],
-        ask: {
-          input: ["21"],
-          was: "Days left: 3",
-          options: ["Days left: 0", "Days left: 3", "Days left: 7"],
-          why: both(
-            "21 день — это ровно 3 недели, лишних дней нет. Остаток — 0.",
-            "21 рӯз — айнан 3 ҳафта аст, рӯзи зиёдатӣ нест. Бақия — 0.",
-          ),
-        },
-      },
-    ],
-  },
-  {
-    id: "pt-math",
-    title: both("Готовые функции", "Функсияҳои тайёр"),
-    tasks: [
       {
         id: "pt-math-1",
         title: both("Четыре функции", "Чор функсия"),
@@ -241,13 +377,13 @@ print(round(3.8))`,
         code: `milk = 9
 bread = 4
 cheese = 35
-print("Max:", max(milk, bread, cheese))
-print("Min:", min(milk, bread, cheese))
-print("Sum:", milk + bread + cheese)`,
+print(max(milk, bread, cheese))
+print(min(milk, bread, cheese))
+print(milk + bread + cheese)`,
         ask: {
           change: ["bread = 4", "bread = 12"],
-          was: "Min: 4",
-          options: ["Min: 9", "Min: 4", "Min: 12"],
+          was: "4",
+          options: ["9", "4", "12"],
           why: both(
             "Теперь цены 9, 12 и 35. Самая маленькая — 9.",
             "Акнун нархҳо 9, 12 ва 35 ҳастанд. Хурдтаринаш — 9.",
@@ -260,17 +396,17 @@ print("Sum:", milk + bread + cheese)`,
         code: `import math
 
 score = 7.3
-print("Score:", score)
-print("Down:", math.floor(score))
-print("Up:", math.ceil(score))
-print("Round:", round(score))
+print(score)
+print(math.floor(score))
+print(math.ceil(score))
+print(round(score))
 
 side = math.sqrt(64)
-print("Side:", side)`,
+print(side)`,
         ask: {
           change: ["7.3", "5.9"],
-          was: "Up: 8",
-          options: ["Up: 6", "Up: 5", "Up: 8"],
+          was: "8",
+          options: ["6", "5", "8"],
           why: both(
             "`math.ceil` всегда округляет вверх: после 5.9 идёт 6.",
             "`math.ceil` ҳамеша ба боло яклухт мекунад: баъди 5.9 адади 6 меояд.",

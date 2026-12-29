@@ -24,9 +24,9 @@ function setTopicInUrl(topic: string | null) {
 }
 
 // Числа, а не сам курс: чтобы не загружать все задачи на эту страницу. Сверяет scripts/check-python.mjs
-const COURSE_LESSONS = 15;
-const COURSE_TASKS = 128;
-const TYPING_TEXTS = 15;
+const COURSE_LESSONS = 19;
+const COURSE_TASKS = 159;
+const TYPING_TEXTS = 22;
 
 export function Practice() {
   const me = useMe();
