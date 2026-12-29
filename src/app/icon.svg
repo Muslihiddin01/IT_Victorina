@@ -1,5 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <!-- Белые буквы «IT» на синем. Края букв стоят по сетке 2×2, чтобы на вкладке (16 px) они были чёткими -->
-  <rect width="32" height="32" rx="8" fill="#2f54eb"/>
-  <path fill="#fff" d="M6 8h4v16H6zM14 8h12v4h-4v12h-4V12h-4z"/>
+  <!-- Две наклонённые клавиши «I» и «T», как в логотипе. Клавиши чуть выше квадрата, чтобы буквы читались на вкладке (16 px) -->
+  <g transform="rotate(-7 8 16)">
+    <rect x="0.8" y="6.5" width="13.6" height="21.5" rx="4" fill="#1d39c4"/>
+    <rect x="0.8" y="4" width="13.6" height="21.5" rx="4" fill="#2f54eb"/>
+    <path fill="#fff" d="M5.8 8.8h3.6v12H5.8z"/>
+  </g>
+  <g transform="rotate(7 24 16)">
+    <rect x="17.6" y="6.5" width="13.6" height="21.5" rx="4" fill="#1d39c4"/>
+    <rect x="17.6" y="4" width="13.6" height="21.5" rx="4" fill="#2f54eb"/>
+    <path fill="#fff" d="M19.6 8.8h9.6v3.4h-3v8.6h-3.6v-8.6h-3z"/>
+  </g>
 </svg>
