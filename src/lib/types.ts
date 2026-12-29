@@ -355,6 +355,17 @@ export type PracticeSet = { title: string; titleTj: string | null; questions: Pr
 export type HomeworkNeeds = { zip: boolean; github: boolean; site: boolean };
 // Задача с кодом: условие и язык. Код не проверяется автоматически — его смотрит учитель.
 export type CodeTask = { text: string; lang: "js" | "python" };
+// Задача из «Тренировки», заданная на дом: название, тема и адрес, где её решают
+export type PracticeRef = { id: string; title: Bilingual; topic: Bilingual; href: string };
+type Bilingual = { ru: string; tj: string };
+// Что ученик уже сделал: решённые задачи и лучшая скорость с того дня, как задание задали
+export type PracticeProgress = { solved: string[]; typingBest: number | null };
+// Выбор задач у учителя: раздел тренировки → темы → задачи
+export type PracticeSection = {
+  id: string;
+  title: string;
+  topics: { id: string; title: string; tasks: { id: string; title: string }[] }[];
+};
 export type Homework = {
   id: number;
   groupId: number;
@@ -362,6 +373,8 @@ export type Homework = {
   description: string;
   needs: HomeworkNeeds;
   codeTasks: CodeTask[];
+  practice: PracticeRef[];
+  typingWpm: number | null; // сколько слов в минуту набрать; null — печатание не задано
   dueAt: number;
   createdAt: number;
 };
@@ -376,10 +389,16 @@ export type HomeworkSubmission = {
   late: boolean; // первый раз сдал уже после срока
 };
 // Ученик: задание его группы и его сдача (null — ещё не сдавал)
-export type MyHomework = Homework & { submission: HomeworkSubmission | null };
+export type MyHomework = Homework & { submission: HomeworkSubmission | null; progress: PracticeProgress };
 // Учитель: задание в списке и сколько учеников сдали
 export type HomeworkListItem = Homework & { submitted: number; late: number; total: number };
-export type HomeworkStudent = { userId: string; name: string; login: string; submission: HomeworkSubmission | null };
+export type HomeworkStudent = {
+  userId: string;
+  name: string;
+  login: string;
+  submission: HomeworkSubmission | null;
+  progress: PracticeProgress;
+};
 export type HomeworkDetail = {
   homework: Homework;
   groupName: string;

@@ -1,5 +1,6 @@
 import { requireUser } from "@/lib/auth";
 import { getDb, ms } from "@/lib/db";
+import { syncPractice } from "@/lib/homework-sync";
 import { HttpError, json, readJson, route } from "@/lib/http";
 import { findPracticeTask } from "@/lib/practice/tasks";
 import type { JsSolved } from "@/lib/types";
@@ -34,5 +35,6 @@ export const POST = route(async (req) => {
      ON CONFLICT (user_id, task_id) DO UPDATE SET code = EXCLUDED.code, updated_at = now()`,
     [user.id, body.taskId, body.code],
   );
+  await syncPractice(db, { userId: user.id }); // последняя задача домашки — домашка сдана
   return json({ ok: true });
 });

@@ -204,14 +204,17 @@ function Status({ hw }: { hw: MyHomework }) {
 }
 
 function NeedChips({ hw }: { hw: MyHomework }) {
+  const { t } = useLang();
   const chips = [
+    hw.practice.length > 0 && t.hwChipTasks(hw.progress.solved.length, hw.practice.length),
+    hw.typingWpm !== null && t.hwChipTyping(hw.typingWpm),
     hw.codeTasks.length > 0 && `Код × ${hw.codeTasks.length}`,
     hw.needs.zip && "ZIP",
     hw.needs.github && "GitHub",
     hw.needs.site && "Сайт",
   ].filter(Boolean);
   return (
-    <span className="flex gap-1.5">
+    <span className="flex flex-wrap gap-1.5">
       {chips.map((chip) => (
         <span key={String(chip)} className="rounded-md bg-paper px-2 py-0.5 text-[13px] font-bold text-muted">
           {chip}

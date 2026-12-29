@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
 
+import { HomeworkBar, TripNext, useHomeworkTrip } from "@/components/homework-trip";
 import { useMe } from "@/components/student-shell";
 import { TypingTest } from "@/components/typing-test";
 import { ErrorText, KeysLoader, PageLoader, Spinner } from "@/components/ui";
@@ -32,6 +33,9 @@ function PracticeTyping({ guest }: { guest: boolean }) {
   const [info, setInfo] = useState<TypingMe | null>(null);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
+  // Лучшая попытка с тех пор, как страница открыта: норма домашки засчитывается сразу
+  const [bestNow, setBestNow] = useState(0);
+  const trip = useHomeworkTrip(() => false, undefined, bestNow);
   // Новые случайные слова на каждую попытку (seed уходит на сервер вместе с ответом)
   const words = useMemo(() => (seed ? makeWords(seed) : null), [seed]);
 
@@ -63,6 +67,7 @@ function PracticeTyping({ guest }: { guest: boolean }) {
         body: { seed, seconds, typed: next.typed, current: next.current },
       });
       setSaved({ wpm: data.wpm, record: data.record });
+      setBestNow((best) => Math.max(best, data.wpm));
       setInfo({ best: data.best, goal: data.goal });
     } catch (e) {
       setError(e instanceof Error ? e.message : RU_TEXT.error);
@@ -81,9 +86,18 @@ function PracticeTyping({ guest }: { guest: boolean }) {
     [seed, seconds, guest],
   );
 
-  const passed = info !== null && info.best !== null && info.best >= info.goal;
+  // Из домашки — её скорость и попытки с её начала, иначе — норма этапа и рекорд
+  const hwGoal = trip?.hw.typingWpm ?? null;
+  const goal = hwGoal ?? info?.goal ?? null;
+  const best = hwGoal === null ? (info?.best ?? 0) : Math.max(trip?.hw.progress.typingBest ?? 0, bestNow);
+  const passed = goal !== null && best >= goal;
   return (
     <section className="mt-6">
+      {trip && (
+        <div className="-mt-2 mb-5">
+          <HomeworkBar trip={trip} />
+        </div>
+      )}
       <Link href="/practice" className="text-[15px] font-semibold text-cobalt">
         ← {t.backToTopics}
       </Link>
@@ -101,7 +115,7 @@ function PracticeTyping({ guest }: { guest: boolean }) {
             }`}
           >
             {passed ? "✅ " : ""}
-            {t.typingGoal(info.goal)}
+            {t.typingGoal(goal ?? info.goal)}
           </span>
         </div>
       )}
@@ -125,7 +139,10 @@ function PracticeTyping({ guest }: { guest: boolean }) {
       <div className="mt-6">
         {result ? (
           <>
-            <Result wpm={saved?.wpm ?? result.wpm} seconds={seconds} goal={info?.goal ?? null} />
+            <Result wpm={saved?.wpm ?? result.wpm} seconds={seconds} goal={goal} />
+            {trip && saved && passed && (
+              <TripNext trip={trip} busy={false} className="btn btn-green mt-4 w-full text-lg" />
+            )}
             {saved?.record && (
               <p className="mt-3 text-center text-lg font-semibold text-cobalt">🏆 {t.typingNewRecord}</p>
             )}

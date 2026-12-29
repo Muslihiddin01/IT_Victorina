@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { CodeEditor, CodeView } from "@/components/code-editor";
+import { TripNext, type Trip } from "@/components/homework-trip";
 import { Inline, RichText } from "@/components/rich-text";
 import { Spinner } from "@/components/ui";
 import { api } from "@/lib/client";
@@ -48,6 +49,7 @@ export function TaskView({
   number,
   me,
   solved,
+  trip,
   onSolved,
   go,
 }: {
@@ -55,6 +57,7 @@ export function TaskView({
   number: number;
   me: Me;
   solved: Map<string, string>;
+  trip: Trip | null;
   onSolved: (taskId: string, code: string) => void;
   go: Go;
 }) {
@@ -200,6 +203,7 @@ export function TaskView({
             topic={topic}
             number={number}
             solved={solved}
+            trip={trip}
             saving={saving}
             onRetry={() => save(solved.get(task.id) ?? code)}
             go={go}
@@ -305,6 +309,7 @@ function VerdictBox({
   topic,
   number,
   solved,
+  trip,
   saving,
   onRetry,
   go,
@@ -315,6 +320,7 @@ function VerdictBox({
   topic: Topic;
   number: number;
   solved: Map<string, string>;
+  trip: Trip | null;
   saving: "no" | "yes" | "failed";
   onRetry: () => void;
   go: Go;
@@ -340,7 +346,9 @@ function VerdictBox({
           </p>
         )}
         <div className="mt-3 flex flex-wrap gap-2">
-          {!topicDone && anyOpen !== -1 ? (
+          {trip ? (
+            <TripNext trip={trip} busy={saving !== "no"} className="btn btn-green" />
+          ) : !topicDone && anyOpen !== -1 ? (
             <button className="btn btn-green" onClick={() => go(topic.id, anyOpen + 1)}>
               {t.jsNextTask} →
             </button>

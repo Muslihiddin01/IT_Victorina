@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 
 import { CodeEditor } from "@/components/code-editor";
+import { HomeworkBar, useHomeworkTrip } from "@/components/homework-trip";
 import { CheckIcon } from "@/components/icons";
 import { RichText } from "@/components/rich-text";
 import { useMe } from "@/components/student-shell";
@@ -42,8 +43,11 @@ export function CodePractice({ practice, extra }: { practice: Practice; extra?: 
 
   // Переходы — через адрес страницы: «Назад» в браузере работает, обновление не сбрасывает место
   const go = useCallback<Go>((topic, task) => {
-    const query = topic ? `?topic=${topic}${task ? `&task=${task}` : ""}` : "";
-    window.history.pushState(null, "", `${practice.path}${query}`);
+    const query = new URLSearchParams(topic ? { topic } : {});
+    if (topic && task) query.set("task", String(task));
+    const hw = new URLSearchParams(window.location.search).get("hw"); // пришёл из домашки — не теряем её
+    if (hw) query.set("hw", hw);
+    window.history.pushState(null, "", `${practice.path}${query.size ? `?${query}` : ""}`);
     window.scrollTo({ top: 0 });
   }, [practice]);
 
@@ -51,11 +55,12 @@ export function CodePractice({ practice, extra }: { practice: Practice; extra?: 
     setSolved((current) => new Map(current).set(taskId, code));
   }, []);
 
-  if (!me) return <PageLoader />;
-
   const topic = practice.topics.find((item) => item.id === params.get("topic"));
   const number = Number(params.get("task"));
   const task = topic && Number.isInteger(number) && number >= 1 && number <= topic.tasks.length ? number : 0;
+  const trip = useHomeworkTrip((id) => solved?.has(id) ?? false, topic?.tasks[task - 1]?.id);
+
+  if (!me) return <PageLoader />;
 
   if (extra && params.get("topic") === extra.topic) return extra.page(() => go());
 
@@ -64,6 +69,7 @@ export function CodePractice({ practice, extra }: { practice: Practice; extra?: 
       {me.role === "admin" && (
         <p className="mt-4 rounded-2xl bg-sun-soft px-4 py-3 text-[15px] font-semibold text-[#7a4f00]">{t.jsTeacherNote}</p>
       )}
+      {trip && <HomeworkBar trip={trip} />}
       {error && (
         <div className="mt-4">
           <ErrorText>{err(error)}</ErrorText>
@@ -80,6 +86,7 @@ export function CodePractice({ practice, extra }: { practice: Practice; extra?: 
           number={task}
           me={me}
           solved={solved}
+          trip={trip}
           onSolved={markSolved}
           go={go}
         />

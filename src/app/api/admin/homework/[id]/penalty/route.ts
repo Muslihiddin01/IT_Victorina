@@ -1,6 +1,7 @@
 import { requireUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { getHomework } from "@/lib/homework";
+import { syncPractice } from "@/lib/homework-sync";
 import { HttpError, json, readJson, route } from "@/lib/http";
 import { createPenalty } from "@/lib/penalty";
 
@@ -21,6 +22,8 @@ export const POST = route(async (req, { id }) => {
     );
     if (count === 0) throw new HttpError(400, "В выбранных темах нет вопросов");
   }
+  // Кто уже всё решил — сдал, отрабатывать ему нечего
+  await syncPractice(db, { groupId: homework.groupId });
   const penaltyId = await createPenalty(db, homework.id, homework.groupId, topicIds);
   return json({ id: penaltyId }, 201);
 });

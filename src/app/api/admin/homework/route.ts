@@ -2,6 +2,7 @@ import { requireUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { checkGroupId, getGroups } from "@/lib/groups";
 import { cleanHomework, HOMEWORK_COLUMNS, mapHomework } from "@/lib/homework";
+import { syncPractice } from "@/lib/homework-sync";
 import { HttpError, json, readJson, route } from "@/lib/http";
 import type { HomeworkListItem } from "@/lib/types";
 
@@ -13,6 +14,7 @@ export const GET = route(async (req) => {
   const param = Number(req.nextUrl.searchParams.get("group"));
   const groupId = (groups.find((g) => g.id === param) ?? groups[0])?.id ?? null;
   if (groupId === null) return json({ groups, groupId, homeworks: [] });
+  await syncPractice(db, { groupId });
 
   const rows = await db.query(
     `SELECT ${HOMEWORK_COLUMNS},
@@ -34,7 +36,7 @@ export const GET = route(async (req) => {
   return json({ groups, groupId, homeworks });
 });
 
-// POST /api/admin/homework { groupId, title, description, needs: { zip, github, site }, codeTasks, dueAt } — задать группе
+// POST /api/admin/homework { groupId, title, description, needs: { zip, github, site }, codeTasks, practice, typingWpm, dueAt } — задать группе
 export const POST = route(async (req) => {
   await requireUser(req, "admin");
   const body = await readJson<Parameters<typeof cleanHomework>[0] & { groupId?: unknown }>(req);
@@ -43,8 +45,10 @@ export const POST = route(async (req) => {
   if (groupId === null) throw new HttpError(400, "Выберите группу");
   const hw = cleanHomework(body);
   const [row] = await db.query<{ id: number }>(
-    `INSERT INTO homeworks (group_id, title, description, need_zip, need_github, need_site, due_at, code_tasks)
-     VALUES ($1::int, $2, $3, $4::boolean, $5::boolean, $6::boolean, $7::timestamptz, $8::text::jsonb) RETURNING id`,
+    `INSERT INTO homeworks (group_id, title, description, need_zip, need_github, need_site, due_at, code_tasks,
+                            practice, typing_wpm)
+     VALUES ($1::int, $2, $3, $4::boolean, $5::boolean, $6::boolean, $7::timestamptz, $8::text::jsonb,
+             $9::text::jsonb, $10::int) RETURNING id`,
     [
       groupId,
       hw.title,
@@ -54,6 +58,8 @@ export const POST = route(async (req) => {
       hw.needs.site,
       hw.dueAt.toISOString(),
       JSON.stringify(hw.codeTasks),
+      JSON.stringify(hw.practice),
+      hw.typingWpm,
     ],
   );
   return json({ id: Number(row.id) }, 201);

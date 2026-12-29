@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
 import { PracticeContext } from "@/components/code-practice/context";
+import { HomeworkBar, useHomeworkTrip } from "@/components/homework-trip";
 import { CheckIcon } from "@/components/icons";
 import { useMe } from "@/components/student-shell";
 import { ErrorText, PageLoader } from "@/components/ui";
@@ -44,12 +45,17 @@ export function PyTyping() {
   }, []);
 
   const go = useCallback((next?: string) => {
-    window.history.pushState(null, "", next ? `/py/type?text=${next}` : "/py/type");
+    const query = new URLSearchParams(next ? { text: next } : {});
+    const hw = new URLSearchParams(window.location.search).get("hw"); // пришёл из домашки — не теряем её
+    if (hw) query.set("hw", hw);
+    window.history.pushState(null, "", `/py/type${query.size ? `?${query}` : ""}`);
     window.scrollTo({ top: 0 });
   }, []);
   const onMark = useCallback((textId: string, mark: TypingMark) => {
     setMarks((current) => new Map(current).set(textId, bestMark(current?.get(textId) ?? null, mark)));
   }, []);
+
+  const trip = useHomeworkTrip((textId) => marks?.has(textId) ?? false, id);
 
   if (!me || !marks) return <PageLoader />;
   const found = findTypingText(id);
@@ -59,6 +65,7 @@ export function PyTyping() {
       {me.role === "admin" && (
         <p className="mt-4 rounded-2xl bg-sun-soft px-4 py-3 text-[15px] font-semibold text-[#7a4f00]">{t.ptTeacherNote}</p>
       )}
+      {trip && <HomeworkBar trip={trip} />}
       {error && (
         <div className="mt-4">
           <ErrorText>{err(error)}</ErrorText>
@@ -70,6 +77,7 @@ export function PyTyping() {
           topic={found.topic}
           text={found.task}
           student={me.role === "student"}
+          trip={trip}
           onMark={onMark}
           onBack={() => go()}
           onAgain={() => setRound(round + 1)}

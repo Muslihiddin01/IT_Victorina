@@ -11,6 +11,7 @@ import {
   getHomework,
   MAX_ZIP_BYTES,
 } from "@/lib/homework";
+import { practiceDone, practiceProgress } from "@/lib/homework-practice";
 import { markPenaltyHomework } from "@/lib/penalty";
 import { HttpError, json, route } from "@/lib/http";
 
@@ -36,6 +37,12 @@ export const POST = route(async (req, { id }) => {
     [homework.id, user.id],
   );
   if (before && Date.now() > homework.dueAt) throw new HttpError(409, "Срок прошёл — сданное задание уже не изменить");
+
+  // Задачи из тренировки и печатание — обязательная часть. Домашка только из них сдаётся сама, без этой формы.
+  const progress = (await practiceProgress(db, [homework], [user.id]))(homework, user.id);
+  if (!practiceDone(homework, progress)) {
+    throw new HttpError(400, "Сначала сделай всё из тренировки: задачи и печатание");
+  }
 
   // Слишком большой запрос отсекаем ещё до чтения: архив до 4 МБ плюс ссылки и код
   if (Number(req.headers.get("content-length")) > MAX_ZIP_BYTES + 512 * 1024) {

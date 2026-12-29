@@ -1,6 +1,8 @@
 import { requireUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { cleanHomework, getHomework, mapSubmission, SUBMISSION_COLUMNS } from "@/lib/homework";
+import { practiceProgress } from "@/lib/homework-practice";
+import { syncPractice } from "@/lib/homework-sync";
 import { json, readJson, route } from "@/lib/http";
 import { listPenalties } from "@/lib/penalty";
 import type { HomeworkDetail } from "@/lib/types";
@@ -11,6 +13,7 @@ export const GET = route(async (req, { id }) => {
   await requireUser(req, "admin");
   const db = await getDb();
   const homework = await getHomework(db, id);
+  await syncPractice(db, { groupId: homework.groupId });
   const [group] = await db.query<{ name: string }>("SELECT name FROM student_groups WHERE id = $1::int", [
     homework.groupId,
   ]);
@@ -22,6 +25,7 @@ export const GET = route(async (req, { id }) => {
       ORDER BY u.name`,
     [homework.id, homework.groupId],
   );
+  const progress = await practiceProgress(db, [homework], rows.map((row) => row.id));
   const detail: HomeworkDetail = {
     homework,
     groupName: group?.name ?? "",
@@ -30,6 +34,7 @@ export const GET = route(async (req, { id }) => {
       name: row.name,
       login: row.login,
       submission: mapSubmission(row, homework.dueAt),
+      progress: progress(homework, row.id),
     })),
     penalties: await listPenalties(db, homework.id),
   };
@@ -44,7 +49,8 @@ export const PATCH = route(async (req, { id }) => {
   const hw = cleanHomework(await readJson(req));
   await db.query(
     `UPDATE homeworks SET title = $2, description = $3, need_zip = $4::boolean, need_github = $5::boolean,
-            need_site = $6::boolean, due_at = $7::timestamptz, code_tasks = $8::text::jsonb
+            need_site = $6::boolean, due_at = $7::timestamptz, code_tasks = $8::text::jsonb,
+            practice = $9::text::jsonb, typing_wpm = $10::int
       WHERE id = $1::int`,
     [
       homework.id,
@@ -55,6 +61,8 @@ export const PATCH = route(async (req, { id }) => {
       hw.needs.site,
       hw.dueAt.toISOString(),
       JSON.stringify(hw.codeTasks),
+      JSON.stringify(hw.practice),
+      hw.typingWpm,
     ],
   );
   return json({ ok: true });

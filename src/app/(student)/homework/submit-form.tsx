@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useRef, useState, type FormEvent } from "react";
 
 import { CodeEditor } from "@/components/code-editor";
 import { CheckIcon } from "@/components/icons";
@@ -9,9 +9,12 @@ import { formatDue, formatSize, useNow } from "@/lib/homework-view";
 import { RU_TEXT, useLang } from "@/lib/i18n";
 import type { MyHomework } from "@/lib/types";
 
+import { PracticeSteps } from "./practice-steps";
+import { Step } from "./step";
+
 const MAX_ZIP_BYTES = 4 * 1024 * 1024;
 
-// Форма сдачи домашки: задачи с кодом, потом ZIP → GitHub → сайт (только то, что задал учитель).
+// Форма сдачи домашки: задачи из тренировки и печатание (их сайт отмечает сам), задачи с кодом, потом ZIP → GitHub → сайт (только то, что задал учитель).
 // Код сайт не проверяет — его смотрит учитель.
 // Ею же сдают домашку в отработке.
 export function SubmitForm({
@@ -79,12 +82,20 @@ export function SubmitForm({
   }
 
   // Шаги — в том порядке, в каком ученики их осваивают: ZIP → GitHub → сайт
-  let step = 0;
+  const { practice, typingWpm, progress, needs } = homework;
+  const fromPractice = practice.length > 0 || typingWpm !== null;
+  const practiceDone =
+    progress.solved.length === practice.length && (typingWpm === null || (progress.typingBest ?? 0) >= typingWpm);
+  // Только тренировка — отправлять нечего: домашка сдаётся сама, когда всё решено
+  const auto = fromPractice && homework.codeTasks.length === 0 && !needs.zip && !needs.github && !needs.site;
+  let step = Number(practice.length > 0) + Number(typingWpm !== null);
   const stepNo = () => ++step;
 
   return (
     <form onSubmit={submit} className="mt-6 space-y-4">
       <h2 className="text-[15px] font-bold uppercase tracking-wide text-muted">{t.hwWhat}</h2>
+
+      {fromPractice && <PracticeSteps homework={homework} />}
 
       {homework.codeTasks.map((task, i) => (
         <Step
@@ -186,13 +197,23 @@ export function SubmitForm({
         </p>
       )}
 
-      {locked ? (
+      {auto ? (
+        <p
+          className={`rounded-2xl px-4 py-3 text-[15px] ${
+            s ? "flex items-center gap-2 bg-green-soft font-semibold text-green-edge" : "bg-paper text-muted"
+          }`}
+        >
+          {s && <CheckIcon className="size-5 flex-none" />}
+          {s ? t.hwSubmittedAt(formatDue(s.submittedAt, t.hwMonths)) : t.hwAuto}
+        </p>
+      ) : locked ? (
         <p className="rounded-2xl bg-paper px-4 py-3 text-[15px] text-muted">
           {t.hwSubmittedAt(formatDue(s.submittedAt, t.hwMonths))}. {t.hwLocked}
         </p>
       ) : (
         <>
-          <button className="btn btn-primary w-full text-lg" disabled={busy}>
+          {!practiceDone && <p className="text-center text-[15px] text-muted">{t.hwPracticeFirst}</p>}
+          <button className="btn btn-primary w-full text-lg" disabled={busy || !practiceDone}>
             {busy ? <Spinner /> : null}
             {busy ? t.sending : s ? t.hwSave : t.hwSubmit}
           </button>
@@ -204,39 +225,5 @@ export function SubmitForm({
         </>
       )}
     </form>
-  );
-}
-
-function Step({
-  n,
-  title,
-  hint,
-  done,
-  children,
-}: {
-  n: number;
-  title: string;
-  hint: string;
-  done: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <div className="rounded-2xl border border-line bg-white p-4">
-      <div className="flex items-start gap-3">
-        <span
-          className={`grid size-8 flex-none place-items-center rounded-lg font-display text-[15px] font-bold ${
-            done ? "bg-green text-white" : "bg-cobalt-soft text-cobalt"
-          }`}
-          aria-hidden
-        >
-          {done ? <CheckIcon className="size-4" /> : n}
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="font-display text-[17px] font-bold leading-snug">{title}</p>
-          <p className="mt-1 whitespace-pre-wrap text-[15px] leading-snug text-muted">{hint}</p>
-        </div>
-      </div>
-      <div className="mt-3">{children}</div>
-    </div>
   );
 }

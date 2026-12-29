@@ -9,8 +9,9 @@ import { GroupTabs, loadGroup } from "@/components/group-tabs";
 import { CheckIcon, ClockIcon, DownloadIcon, PlusIcon, TrashIcon } from "@/components/icons";
 import { ErrorText, Spinner } from "@/components/ui";
 import { api } from "@/lib/client";
-import { formatDue, formatSize, shortUrl, toLocalInput, useNow } from "@/lib/homework-view";
+import { byTopic, formatDue, formatSize, shortUrl, toLocalInput, useNow } from "@/lib/homework-view";
 import { PenaltySection } from "./penalty-admin";
+import { PracticePicker, suggestTitle } from "./practice-picker";
 import type {
   CodeTask,
   Group,
@@ -19,6 +20,7 @@ import type {
   HomeworkListItem,
   HomeworkNeeds,
   HomeworkStudent,
+  PracticeSection,
 } from "@/lib/types";
 
 // Что сдавать — по порядку обучения: сначала ZIP, потом GitHub, потом ссылка на готовый сайт
@@ -169,7 +171,7 @@ function HomeworkCard({ hw }: { hw: HomeworkListItem }) {
           </span>
         </div>
         <div className="mt-2 flex flex-wrap gap-1.5">
-          <NeedChips needs={hw.needs} codeTasks={hw.codeTasks} />
+          <NeedChips hw={hw} />
         </div>
         <div className="mt-3 h-2 overflow-hidden rounded-full bg-paper">
           <div className="h-full rounded-full bg-green" style={{ width: `${share}%` }} />
@@ -184,10 +186,21 @@ function HomeworkCard({ hw }: { hw: HomeworkListItem }) {
   );
 }
 
-function NeedChips({ needs, codeTasks }: { needs: HomeworkNeeds; codeTasks: CodeTask[] }) {
+function NeedChips({ hw }: { hw: Homework }) {
+  const { needs, codeTasks, practice, typingWpm } = hw;
   const langs = [...new Set(codeTasks.map((task) => LANG_NAME[task.lang]))].join(", ");
   return (
     <>
+      {practice.length > 0 && (
+        <span className="rounded-md bg-cobalt-soft px-2 py-0.5 text-[13px] font-bold text-cobalt">
+          Тренировка: {practice.length}
+        </span>
+      )}
+      {typingWpm !== null && (
+        <span className="rounded-md bg-cobalt-soft px-2 py-0.5 text-[13px] font-bold text-cobalt">
+          Печатание: {typingWpm} сл/мин
+        </span>
+      )}
       {NEEDS.filter((need) => needs[need.key]).map((need) => (
         <span key={need.key} className="rounded-md bg-paper px-2 py-0.5 text-[13px] font-bold text-muted">
           {NEED_SHORT[need.key]}
@@ -204,7 +217,16 @@ function NeedChips({ needs, codeTasks }: { needs: HomeworkNeeds; codeTasks: Code
 
 // ———— Форма: новое задание или правка ————
 
-type HomeworkBody = { title: string; description: string; needs: HomeworkNeeds; codeTasks: CodeTask[]; dueAt: number };
+type HomeworkBody = {
+  title: string;
+  description: string;
+  needs: HomeworkNeeds;
+  codeTasks: CodeTask[];
+  practice: string[];
+  typingWpm: number | null;
+  dueAt: number;
+};
+const NO_NEEDS: HomeworkNeeds = { zip: false, github: false, site: false };
 
 function HomeworkForm({
   initial,
@@ -221,23 +243,57 @@ function HomeworkForm({
   const [description, setDescription] = useState(initial?.description ?? "");
   const [needs, setNeeds] = useState<HomeworkNeeds>(() => initial?.needs ?? loadNeeds());
   const [codeTasks, setCodeTasks] = useState<CodeTask[]>(() => initial?.codeTasks ?? []);
+  const [chosen, setChosen] = useState(() => new Set(initial?.practice.map((ref) => ref.id)));
+  const [typing, setTyping] = useState(initial ? initial.typingWpm !== null : false);
+  const [wpm, setWpm] = useState(initial?.typingWpm ? String(initial.typingWpm) : "");
+  const [catalog, setCatalog] = useState<PracticeSection[] | null>(null);
+  // Трогал ли учитель «Прислать проект»: если нет, ZIP из прошлого задания не прицепится к задачам из тренировки
+  const [needsTouched, setNeedsTouched] = useState(Boolean(initial));
   const [due, setDue] = useState(() => toLocalInput(initial?.dueAt ?? defaultDue()));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    api<{ sections: PracticeSection[]; typingGoal: number }>("/api/admin/practice")
+      .then((data) => {
+        setCatalog(data.sections);
+        setWpm((value) => value || String(data.typingGoal));
+      })
+      .catch((e) => setError(e instanceof Error ? e.message : "Ошибка"));
+  }, []);
+
+  const typingWpm = typing ? Number(wpm) : null;
+  const suggested = suggestTitle(catalog ?? [], chosen, typingWpm);
+
+  function fromPractice() {
+    if (!needsTouched) setNeeds(NO_NEEDS);
+  }
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
     setError("");
     try {
-      await onSubmit({ title, description, needs, codeTasks, dueAt: new Date(due).getTime() });
+      await onSubmit({
+        title: title.trim() || suggested,
+        description,
+        needs,
+        codeTasks,
+        practice: [...chosen],
+        typingWpm,
+        dueAt: new Date(due).getTime(),
+      });
       try {
-        localStorage.setItem(NEEDS_KEY, JSON.stringify(needs));
+        if (Object.values(needs).some(Boolean)) localStorage.setItem(NEEDS_KEY, JSON.stringify(needs));
       } catch {}
       if (!initial) {
         setTitle("");
         setDescription("");
         setCodeTasks([]);
+        setChosen(new Set());
+        setTyping(false);
+        setNeeds(loadNeeds());
+        setNeedsTouched(false);
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Ошибка");
@@ -255,11 +311,11 @@ function HomeworkForm({
         <input
           id="hw-title"
           className="input"
-          placeholder="Например: Сайт-визитка на HTML и CSS"
+          placeholder={suggested || "Например: Сайт-визитка на HTML и CSS"}
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           maxLength={120}
-          required
+          required={!suggested}
         />
       </div>
       <div>
@@ -276,7 +332,68 @@ function HomeworkForm({
         />
       </div>
       <fieldset>
-        <legend className="label">Что сдать</legend>
+        <legend className="label">
+          Задачи из тренировки{chosen.size > 0 && <span className="text-cobalt"> · выбрано {chosen.size}</span>}
+        </legend>
+        <p className="-mt-1 mb-2 text-sm text-muted">
+          Отметьте тему целиком или откройте её и выберите задачи. Сайт проверит их сам. Решённые раньше тоже
+          засчитываются.
+        </p>
+        {catalog ? (
+          <PracticePicker
+            sections={catalog}
+            chosen={chosen}
+            onChange={(next) => {
+              setChosen(next);
+              fromPractice();
+            }}
+          />
+        ) : (
+          <Spinner className="size-5 text-cobalt" />
+        )}
+      </fieldset>
+      <fieldset>
+        <legend className="label">Печатание на скорость</legend>
+        <div
+          className={`flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border px-3 py-2.5 transition ${
+            typing ? "border-cobalt bg-cobalt-soft" : "border-line bg-white"
+          }`}
+        >
+          <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3">
+            <input
+              type="checkbox"
+              className="size-5 flex-none"
+              checked={typing}
+              onChange={(e) => {
+                setTyping(e.target.checked);
+                fromPractice();
+              }}
+            />
+            <span className="min-w-0">
+              <span className="block font-semibold leading-snug">Набрать скорость</span>
+              <span className="block text-sm text-muted">засчитаются попытки после выдачи задания</span>
+            </span>
+          </label>
+          {typing && (
+            <span className="flex items-center gap-2 text-[15px]">
+              <input
+                type="number"
+                className="input w-20 text-center"
+                aria-label="Слов в минуту"
+                min={5}
+                max={200}
+                step={1}
+                value={wpm}
+                onChange={(e) => setWpm(e.target.value)}
+                required
+              />
+              сл/мин
+            </span>
+          )}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend className="label">Прислать проект</legend>
         <div className="space-y-2">
           {NEEDS.map((need) => (
             <label
@@ -289,7 +406,10 @@ function HomeworkForm({
                 type="checkbox"
                 className="size-5 flex-none"
                 checked={needs[need.key]}
-                onChange={(e) => setNeeds({ ...needs, [need.key]: e.target.checked })}
+                onChange={(e) => {
+                  setNeeds({ ...needs, [need.key]: e.target.checked });
+                  setNeedsTouched(true);
+                }}
               />
               <span className="min-w-0">
                 <span className="block font-semibold leading-snug">{need.label}</span>
@@ -320,7 +440,7 @@ function HomeworkForm({
             Отмена
           </button>
         )}
-        <button className="btn btn-primary flex-1" disabled={busy || !title.trim()}>
+        <button className="btn btn-primary flex-1" disabled={busy || !(title.trim() || suggested)}>
           {busy ? <Spinner /> : null}
           {submitLabel}
         </button>
@@ -467,6 +587,7 @@ function DetailScreen({ id }: { id: string }) {
           {homework.description && (
             <p className="mt-3 max-w-3xl whitespace-pre-wrap leading-relaxed">{homework.description}</p>
           )}
+          {homework.practice.length > 0 && <PracticeList homework={homework} />}
           {homework.codeTasks.length > 0 && (
             <ol className="mt-3 max-w-3xl space-y-1.5">
               {homework.codeTasks.map((task, i) => (
@@ -488,7 +609,7 @@ function DetailScreen({ id }: { id: string }) {
               <ClockIcon className="size-4" />
               {open ? "Сдать до" : "Срок был"} {formatDue(homework.dueAt)}
             </span>
-            <NeedChips needs={homework.needs} codeTasks={homework.codeTasks} />
+            <NeedChips hw={homework} />
           </div>
 
           <div className="mt-5 flex flex-wrap gap-2">
@@ -566,6 +687,8 @@ function DetailScreen({ id }: { id: string }) {
               <tr>
                 <th className="px-4 py-2.5 font-semibold">Ученик</th>
                 <th className="px-4 py-2.5 font-semibold">Сдал</th>
+                {homework.practice.length > 0 && <th className="px-4 py-2.5 font-semibold">Задачи</th>}
+                {homework.typingWpm !== null && <th className="px-4 py-2.5 font-semibold">Печатание</th>}
                 {homework.needs.zip && <th className="px-4 py-2.5 font-semibold">ZIP</th>}
                 {homework.needs.github && <th className="px-4 py-2.5 font-semibold">GitHub</th>}
                 {homework.needs.site && <th className="px-4 py-2.5 font-semibold">Сайт</th>}
@@ -584,6 +707,20 @@ function DetailScreen({ id }: { id: string }) {
   );
 }
 
+// Какие задачи из тренировки заданы — по темам
+function PracticeList({ homework }: { homework: Homework }) {
+  return (
+    <details className="mt-3 max-w-3xl rounded-xl bg-paper px-3 py-2">
+      <summary className="cursor-pointer font-semibold">Задачи из тренировки: {homework.practice.length}</summary>
+      {byTopic(homework.practice).map(([topic, refs]) => (
+        <p key={topic} className="mt-1.5 text-[15px] leading-relaxed">
+          <b>{topic}:</b> {refs.map((ref) => ref.title.ru).join(", ")}
+        </p>
+      ))}
+    </details>
+  );
+}
+
 function Stat({ label, value, tone }: { label: string; value: string; tone?: "good" | "warn" | "bad" }) {
   const color =
     tone === "good" ? "text-green-edge" : tone === "warn" ? "text-[#7a4f00]" : tone === "bad" ? "text-red" : "text-ink";
@@ -598,7 +735,10 @@ function Stat({ label, value, tone }: { label: string; value: string; tone?: "go
 function StudentRow({ homework, student }: { homework: Homework; student: HomeworkStudent }) {
   const s = student.submission;
   const [showCode, setShowCode] = useState(false);
-  const columns = 2 + Number(homework.needs.zip) + Number(homework.needs.github) + Number(homework.needs.site) + 1;
+  const [showTasks, setShowTasks] = useState(false);
+  const { solved, typingBest } = student.progress;
+  const typed = homework.typingWpm !== null && (typingBest ?? 0) >= homework.typingWpm;
+  const columns = 4 + Number(homework.needs.zip) + Number(homework.needs.github) + Number(homework.needs.site) + 1;
   const link = (url: string | null) =>
     url ? (
       <a href={url} target="_blank" rel="noreferrer noopener" className="break-all font-semibold text-cobalt hover:underline">
@@ -629,6 +769,25 @@ function StudentRow({ homework, student }: { homework: Homework; student: Homewo
           <span className="block text-sm text-muted">исправил {formatDue(s.updatedAt)}</span>
         )}
       </td>
+      {homework.practice.length > 0 && (
+        <td className="whitespace-nowrap px-4 py-3">
+          <button
+            type="button"
+            className={`font-semibold tabular-nums hover:underline ${
+              solved.length === homework.practice.length ? "text-green-edge" : "text-cobalt"
+            }`}
+            aria-expanded={showTasks}
+            onClick={() => setShowTasks(!showTasks)}
+          >
+            {solved.length} из {homework.practice.length}
+          </button>
+        </td>
+      )}
+      {homework.typingWpm !== null && (
+        <td className={`whitespace-nowrap px-4 py-3 tabular-nums ${typed ? "font-semibold text-green-edge" : "text-muted"}`}>
+          {typingBest === null ? "—" : `${typingBest} сл/мин`}
+        </td>
+      )}
       {homework.needs.zip && (
         <td className="px-4 py-3">
           {s?.zipName ? (
@@ -665,6 +824,30 @@ function StudentRow({ homework, student }: { homework: Homework; student: Homewo
         </td>
       )}
     </tr>
+    {showTasks && (
+      <tr>
+        <td colSpan={columns} className="bg-paper px-4 py-3">
+          <ul className="flex flex-wrap gap-1.5">
+            {homework.practice.map((ref) => {
+              const ok = solved.includes(ref.id);
+              return (
+                <li
+                  key={ref.id}
+                  title={ref.topic.ru}
+                  className={`rounded-lg px-2 py-1 text-sm font-semibold ${
+                    ok ? "bg-green-soft text-green-edge" : "bg-white text-muted"
+                  }`}
+                >
+                  {ok ? "✓ " : ""}
+                  {ref.title.ru}
+                </li>
+              );
+            })}
+          </ul>
+          <p className="mt-2 text-sm text-muted">Зелёные — решены. Код решений — в журнале ученика.</p>
+        </td>
+      </tr>
+    )}
     {showCode && s?.code && (
       <tr>
         <td colSpan={columns} className="space-y-3 bg-paper px-4 py-4">

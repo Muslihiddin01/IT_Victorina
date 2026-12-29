@@ -4,6 +4,7 @@ import { useMemo, useRef, useState, type KeyboardEvent } from "react";
 
 import { InputNote, LoadNote, OutputPanel } from "@/components/code-practice/parts";
 import { KEYS } from "@/components/code-practice/symbols";
+import { TripNext, type Trip } from "@/components/homework-trip";
 import { CheckIcon } from "@/components/icons";
 import { Inline } from "@/components/rich-text";
 import { Spinner } from "@/components/ui";
@@ -32,6 +33,7 @@ export function TypingRound({
   topic,
   text,
   student,
+  trip,
   onMark,
   onBack,
   onAgain,
@@ -40,6 +42,7 @@ export function TypingRound({
   topic: TypingTopic;
   text: TypingText;
   student: boolean;
+  trip: Trip | null;
   onMark: (textId: string, mark: TypingMark) => void;
   onBack: () => void;
   onAgain: () => void;
@@ -180,7 +183,7 @@ export function TypingRound({
           </div>
 
           {passed ? (
-            <Question text={text} student={student} mark={{ accuracy, speed }} onMark={onMark} onAgain={onAgain} onNext={onNext} onBack={onBack} />
+            <Question text={text} student={student} trip={trip} mark={{ accuracy, speed }} onMark={onMark} onAgain={onAgain} onNext={onNext} onBack={onBack} />
           ) : (
             <button className="btn btn-primary w-full text-lg" onClick={onAgain}>
               {t.again}
@@ -249,6 +252,7 @@ function NextKey({ code, at }: { code: string; at: number }) {
 function Question({
   text,
   student,
+  trip,
   mark,
   onMark,
   onAgain,
@@ -257,6 +261,7 @@ function Question({
 }: {
   text: TypingText;
   student: boolean;
+  trip: Trip | null;
   mark: { accuracy: number; speed: number };
   onMark: (textId: string, mark: TypingMark) => void;
   onAgain: () => void;
@@ -344,9 +349,13 @@ function Question({
             <button className="btn btn-soft" onClick={onAgain}>
               {t.again}
             </button>
-            <button className="btn btn-primary" disabled={saving === "yes"} onClick={onNext ?? onBack}>
-              {onNext ? t.ptNext : t.ptToList} →
-            </button>
+            {trip ? (
+              <TripNext trip={trip} busy={saving !== "no"} className="btn btn-primary" />
+            ) : (
+              <button className="btn btn-primary" disabled={saving === "yes"} onClick={onNext ?? onBack}>
+                {onNext ? t.ptNext : t.ptToList} →
+              </button>
+            )}
           </div>
         </>
       )}

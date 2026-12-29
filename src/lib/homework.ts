@@ -2,6 +2,8 @@ import "server-only";
 
 import { ms, type Db } from "./db";
 import { HttpError } from "./errors";
+import { cleanPractice, practiceRefs } from "./homework-practice";
+import { GOAL_MAX, GOAL_MIN } from "./typing-goals";
 import type { CodeTask, Homework, HomeworkNeeds, HomeworkSubmission } from "./types";
 
 // Архив проекта без node_modules обычно весит 10–500 КБ. Больше 4 МБ сервер (Vercel) просто не примет.
@@ -16,12 +18,14 @@ type HomeworkRow = {
   need_github: boolean;
   need_site: boolean;
   code_tasks: unknown;
+  practice: unknown;
+  typing_wpm: number | null;
   due_at: Date;
   created_at: Date;
 };
 
 export const HOMEWORK_COLUMNS = `h.id, h.group_id, h.title, h.description, h.need_zip, h.need_github, h.need_site,
-  h.code_tasks, h.due_at, h.created_at`;
+  h.code_tasks, h.practice, h.typing_wpm, h.due_at, h.created_at`;
 
 export function mapHomework(row: HomeworkRow): Homework {
   return {
@@ -31,6 +35,8 @@ export function mapHomework(row: HomeworkRow): Homework {
     description: row.description,
     needs: { zip: row.need_zip, github: row.need_github, site: row.need_site },
     codeTasks: Array.isArray(row.code_tasks) ? (row.code_tasks as CodeTask[]) : [],
+    practice: practiceRefs(row.practice),
+    typingWpm: row.typing_wpm === null ? null : Number(row.typing_wpm),
     dueAt: ms(row.due_at)!,
     createdAt: ms(row.created_at)!,
   };
@@ -78,6 +84,8 @@ export function cleanHomework(body: {
   description?: unknown;
   needs?: Partial<Record<keyof HomeworkNeeds, unknown>>;
   codeTasks?: unknown;
+  practice?: unknown;
+  typingWpm?: unknown;
   dueAt?: unknown;
 }) {
   const title = typeof body.title === "string" ? body.title.trim().replace(/\s+/g, " ").slice(0, 120) : "";
@@ -89,14 +97,26 @@ export function cleanHomework(body: {
     site: body.needs?.site === true,
   };
   const codeTasks = cleanCodeTasks(body.codeTasks);
-  if (!needs.zip && !needs.github && !needs.site && codeTasks.length === 0) {
-    throw new HttpError(400, "Выберите, что ученики должны сдать");
+  const practice = cleanPractice(body.practice);
+  const typingWpm = cleanTypingWpm(body.typingWpm);
+  const files = needs.zip || needs.github || needs.site;
+  if (!files && codeTasks.length === 0 && practice.length === 0 && typingWpm === null) {
+    throw new HttpError(400, "Выберите, что ученики должны сделать");
   }
   const dueAt = Number(body.dueAt);
   if (!Number.isFinite(dueAt) || dueAt < Date.UTC(2020, 0, 1) || dueAt > Date.now() + 366 * 86400_000) {
     throw new HttpError(400, "Укажите срок сдачи");
   }
-  return { title, description, needs, codeTasks, dueAt: new Date(dueAt) };
+  return { title, description, needs, codeTasks, practice, typingWpm, dueAt: new Date(dueAt) };
+}
+
+// Печатание на скорость: сколько слов в минуту набрать. Пусто — не задано.
+function cleanTypingWpm(value: unknown): number | null {
+  if (value === null || value === undefined) return null;
+  if (!Number.isInteger(value) || (value as number) < GOAL_MIN || (value as number) > GOAL_MAX) {
+    throw new HttpError(400, `Скорость печатания — целое число от ${GOAL_MIN} до ${GOAL_MAX}`);
+  }
+  return value as number;
 }
 
 export const MAX_CODE_TASKS = 10;

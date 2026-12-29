@@ -1,5 +1,6 @@
 import { requireUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
+import { syncPractice } from "@/lib/homework-sync";
 import { HttpError, json, readJson, route } from "@/lib/http";
 import type { TypingMe } from "@/lib/types";
 import { countWpm, isTypingSeconds, makeWords, WORD_COUNT } from "@/lib/typing";
@@ -50,5 +51,6 @@ export const POST = route(async (req) => {
     wpm,
     seconds,
   ]);
+  await syncPractice(db, { userId: user.id }); // последняя задача домашки — домашка сдана
   return json({ wpm, record: before.best === null || wpm > before.best, ...(await me(db, user.id)) });
 });

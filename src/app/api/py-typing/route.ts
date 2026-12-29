@@ -1,5 +1,6 @@
 import { requireUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
+import { syncPractice } from "@/lib/homework-sync";
 import { HttpError, json, readJson, route } from "@/lib/http";
 import { bestMark, findTypingText, MAX_SPEED, readMark, TYPING_PASS } from "@/lib/py/typing";
 
@@ -25,5 +26,6 @@ export const POST = route(async (req) => {
      ON CONFLICT (user_id, task_id) DO UPDATE SET code = EXCLUDED.code, updated_at = now()`,
     [user.id, textId, JSON.stringify(mark)],
   );
+  await syncPractice(db, { userId: user.id }); // последняя задача домашки — домашка сдана
   return json({ mark });
 });

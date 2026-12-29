@@ -3,6 +3,7 @@ import "server-only";
 import { ms, type Db } from "./db";
 import { HttpError } from "./errors";
 import { HOMEWORK_COLUMNS, mapHomework, mapSubmission, SUBMISSION_COLUMNS } from "./homework";
+import { practiceProgress } from "./homework-practice";
 import { pickQuestions } from "./rooms";
 import type { MyPenalty, PenaltyAdmin, PenaltyQuestion, PenaltyStage, PenaltyStudent } from "./types";
 
@@ -101,15 +102,15 @@ export async function markPenaltyHomework(db: Db, homeworkId: number, userId: st
 }
 
 // Незаконченная отработка ученика (если есть) — по ней шапка и «Домашка» зовут ученика
-export async function activePenaltyId(db: Db, userId: string): Promise<number | null> {
+export async function activePenalty(db: Db, userId: string): Promise<{ id: number; homeworkId: number } | null> {
   await finishExpired(db, "ps.user_id = $1::uuid", [userId]);
-  const [row] = await db.query<{ id: number }>(
-    `SELECT p.id FROM penalty_students ps JOIN homework_penalties p ON p.id = ps.penalty_id
+  const [row] = await db.query<{ id: number; homework_id: number }>(
+    `SELECT p.id, p.homework_id FROM penalty_students ps JOIN homework_penalties p ON p.id = ps.penalty_id
       WHERE ps.user_id = $1::uuid AND ps.finished_at IS NULL AND p.closed_at IS NULL AND now() <= p.ends_at
       ORDER BY p.starts_at DESC LIMIT 1`,
     [userId],
   );
-  return row ? Number(row.id) : null;
+  return row ? { id: Number(row.id), homeworkId: Number(row.homework_id) } : null;
 }
 
 async function getRow(db: Db, penaltyId: string | number, userId: string) {
@@ -142,13 +143,14 @@ export async function getMyPenalty(db: Db, penaltyId: string | number, userId: s
     [row.homework_id, userId],
   );
   const homework = mapHomework(hw as never);
+  const progress = (await practiceProgress(db, [homework], [userId]))(homework, userId);
   const now = Date.now();
   const stage = stageOf(row, now);
   const hwDoneAt = ms(row.hw_done_at);
   const { correct, total } = grade(row);
   return {
     id: Number(row.penalty_id),
-    homework: { ...homework, submission: mapSubmission(hw as never, homework.dueAt) },
+    homework: { ...homework, submission: mapSubmission(hw as never, homework.dueAt), progress },
     stage,
     hwEndsAt: ms(row.hw_ends_at)!,
     endsAt: ms(row.ends_at)!,

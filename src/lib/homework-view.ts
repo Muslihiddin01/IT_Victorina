@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 
+import type { PracticeRef } from "@/lib/types";
+
 // Текущее время для «срок прошёл / меньше суток». Раз в полминуты обновляется — страница не залипает
 // на «не сдано», если ученик держит её открытой, пока срок истекает.
 export function useNow(intervalMs = 30_000) {
@@ -30,6 +32,18 @@ export function toLocalInput(timestamp: number) {
   const d = new Date(timestamp);
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+// Задачи из тренировки по темам, в том же порядке: [тема, задачи]
+export function byTopic(refs: PracticeRef[]): [string, PracticeRef[]][] {
+  const groups = new Map<string, PracticeRef[]>();
+  for (const ref of refs) groups.set(ref.topic.ru, [...(groups.get(ref.topic.ru) ?? []), ref]);
+  return [...groups];
+}
+
+// Адрес задачи, открытой из домашки: страница покажет, сколько осталось, и дорогу назад
+export function withHomework(href: string, homeworkId: number) {
+  return `${href}${href.includes("?") ? "&" : "?"}hw=${homeworkId}`;
 }
 
 // 320 КБ, 1,4 МБ
